@@ -1,83 +1,113 @@
-import { ref, computed } from 'vue'
-import { defineStore } from 'pinia'
+import { ref } from 'vue'
 import api from '@/api'
-import fbPixel from '@/utils/fbPixel'
 
-export const useCartStore = defineStore('cart', () => {
-  const items = ref([])
-  const count = computed(() => items.value.reduce((sum, i) => sum + i.quantity, 0))
-  const loading = ref(false)
+function emptyCart() {
+  return {
+    items: [],
+    count: 0,
+    subtotal_egp: '0.00',
+    shipping_egp: null,
+    shipping_pending: false,
+    free_shipping: false,
+    total_egp: '0.00',
+    has_price_changes: false,
+    governorate: null,
+  }
+}
 
-  async function fetchCart() {
-    try {
-      const { data } = await api.get('/api/cart')
-      items.value = data.items || []
-    } catch (e) {
-      items.value = []
+export const cart = ref(emptyCart())
+export const cartLoaded = ref(false)
+export const cartLoading = ref(false)
+export const cartBusy = ref(false)
+
+let seq = 0
+
+export function setCart(resource) {
+  if (resource && typeof resource === 'object' && Array.isArray(resource.items)) {
+    cart.value = { ...emptyCart(), ...resource }
+    cartLoaded.value = true
+  }
+}
+
+export async function refreshCart(governorate = null) {
+  const mySeq = ++seq
+  cartLoading.value = true
+  try {
+    const params = {}
+    if (governorate) params.governorate = governorate
+    const { data } = await api.get('/api/cart', { params })
+    if (mySeq === seq) setCart(data)
+    return data
+  } finally {
+    if (mySeq === seq) {
+      cartLoading.value = false
+      cartLoaded.value = true
     }
   }
+}
 
-  async function addItem(productId, quantity = 1, variantId = null) {
-    loading.value = true
-    try {
-      const payload = { product_id: productId, quantity }
-      if (variantId) payload.variant_id = variantId
-      const { data } = await api.post('/api/cart/items', payload)
-      items.value = data.items || []
-      trackAddToCart(productId, variantId, quantity)
-      return true
-    } catch (e) {
-      throw e
-    } finally {
-      loading.value = false
-    }
+export async function addProductToCart(itemId, quantity = 1, variantId = null) {
+  const payload = { item_type: 'product', item_id: itemId, quantity }
+  if (variantId) payload.variant_id = variantId
+  const { data } = await api.post('/api/cart/items', payload)
+  setCart(data)
+  return data
+}
+
+export async function addBuildToCart(buildId, quantity = 1) {
+  const { data } = await api.post('/api/cart/items', { item_type: 'build', item_id: buildId, quantity })
+  setCart(data)
+  return data
+}
+
+export async function updateCartItem(itemId, quantity, governorate = null) {
+  const payload = { quantity }
+  if (governorate) payload.governorate = governorate
+  const { data } = await api.patch(`/api/cart/items/${itemId}`, payload)
+  setCart(data)
+  return data
+}
+
+export async function removeCartItem(itemId, governorate = null) {
+  const params = {}
+  if (governorate) params.governorate = governorate
+  const { data } = await api.delete(`/api/cart/items/${itemId}`, { params })
+  setCart(data)
+  return data
+}
+
+export async function clearCart() {
+  const { data } = await api.delete('/api/cart')
+  setCart(data)
+  return data
+}
+
+export async function quoteShipping(governorate) {
+  const { data } = await api.post('/api/cart/shipping', { governorate })
+  cart.value = {
+    ...cart.value,
+    governorate: data.governorate ?? governorate,
+    shipping_egp: data.shipping_egp,
+    shipping_pending: !!data.shipping_pending,
+    free_shipping: !!data.free_shipping,
+    subtotal_egp: data.subtotal_egp ?? cart.value.subtotal_egp,
+    total_egp: data.total_egp ?? cart.value.total_egp,
+    has_price_changes: data.has_price_changes ?? cart.value.has_price_changes,
   }
+  return data
+}
 
-  function trackAddToCart(productId, variantId, quantity) {
-    const item = items.value.find(
-      (i) => i.product_id === productId && (variantId ? i.variant_id === variantId : !i.variant_id),
-    )
-    const product = item?.product
-    if (!product) return
-    const value = parseFloat(product.price_usd) > 0 ? product.price_usd : product.price_egp
-    const currency = parseFloat(product.price_usd) > 0 ? 'USD' : 'EGP'
-    fbPixel.addToCart({
-      content_name: product.name,
-      content_ids: [String(product.id)],
-      content_type: 'product',
-      content_category: product.product_type,
-      value: parseFloat(value || 0),
-      currency,
-      num_items: quantity,
-    })
-  }
-
-  async function updateItem(itemId, quantity) {
-    try {
-      const { data } = await api.put(`/api/cart/items/${itemId}`, { quantity })
-      items.value = data.items || []
-    } catch (e) {
-      console.error(e)
-    }
-  }
-
-  async function removeItem(itemId) {
-    try {
-      await api.delete(`/api/cart/items/${itemId}`)
-      items.value = items.value.filter((i) => i.id !== itemId)
-    } catch (e) {
-      console.error(e)
-    }
-  }
-
-  async function clear() {
-    try {
-      await api.delete('/api/cart')
-      items.value = []
-    } catch (e) {
-      console.error(e)
-    }
-  }
-
-  return { items, count, loading, fetchCart, addItem, updateItem, removeItem, clear }
-})
+export const cartStore = {
+  cart,
+  cartLoaded,
+  cartLoading,
+  cartBusy,
+  setCart,
+  refreshCart,
+  addProductToCart,
+  addBuildToCart,
+  updateCartItem,
+  removeCartItem,
+  clearCart,
+  quoteShipping,
+}

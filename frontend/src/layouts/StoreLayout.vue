@@ -1,0 +1,176 @@
+<template>
+  <div class="store-shell">
+    <header class="site-header">
+      <div class="container">
+        <div class="site-header__inner">
+          <RouterLink to="/" class="brand" :aria-label="storeName">
+            <span class="brand__mark">
+              <Icon name="cpu" :size="20" />
+            </span>
+            <span>{{ storeName }}</span>
+          </RouterLink>
+
+          <nav class="nav" :aria-label="t('nav.menu')">
+            <RouterLink class="nav__link" :class="{ 'nav__link--active': isActive('/') }" to="/">{{ t('nav.home') }}</RouterLink>
+            <RouterLink class="nav__link" :class="{ 'nav__link--active': isUnder('/products') || isUnder('/category') || isUnder('/brand') || isUnder('/product/') }" to="/products">{{ t('nav.products') }}</RouterLink>
+            <RouterLink class="nav__link" :class="{ 'nav__link--active': isUnder('/builds') }" to="/builds">{{ t('nav.builds') }}</RouterLink>
+            <RouterLink class="nav__link" :class="{ 'nav__link--active': isUnder('/build') && !isUnder('/builds') }" to="/build">{{ t('nav.builder') }}</RouterLink>
+            <RouterLink class="nav__link" :class="{ 'nav__link--active': isUnder('/about') }" to="/about">{{ t('nav.about') }}</RouterLink>
+            <RouterLink class="nav__link" :class="{ 'nav__link--active': isUnder('/contact') }" to="/contact">{{ t('nav.contact') }}</RouterLink>
+          </nav>
+
+          <div class="site-header__actions">
+            <form class="search header-search" role="search" @submit.prevent="submitSearch">
+              <span class="search__icon"><Icon name="search" :size="18" /></span>
+              <input
+                v-model.trim="searchQuery"
+                class="input"
+                type="search"
+                :placeholder="t('common.search')"
+                :aria-label="t('nav.search')"
+              />
+            </form>
+
+            <div class="lang" role="group" :aria-label="t('common.language')">
+              <button type="button" class="lang__opt" :class="{ 'lang__opt--active': locale === 'ar' }" @click="setLocale('ar')">ع</button>
+              <button type="button" class="lang__opt" :class="{ 'lang__opt--active': locale === 'en' }" @click="setLocale('en')">EN</button>
+            </div>
+
+            <button type="button" class="icon-btn" :aria-label="theme === 'dark' ? t('common.light') : t('common.dark')" :title="theme === 'dark' ? t('common.light') : t('common.dark')" @click="toggleTheme">
+              <Icon :name="theme === 'dark' ? 'sun' : 'moon'" :size="20" />
+            </button>
+
+            <RouterLink class="icon-btn" :to="isLoggedIn ? '/account/orders' : '/login'" :aria-label="isLoggedIn ? t('nav.account') : t('nav.login')" :title="isLoggedIn ? t('nav.account') : t('nav.login')">
+              <Icon name="user" :size="20" />
+            </RouterLink>
+
+            <RouterLink class="icon-btn" to="/cart" :aria-label="t('nav.cart')" :title="t('nav.cart')">
+              <Icon name="cart" :size="20" />
+              <span v-if="cart.count > 0" class="icon-btn__count">{{ cart.count }}</span>
+            </RouterLink>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <RouterView />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="site-footer__grid">
+          <div>
+            <RouterLink to="/" class="brand mb-4">
+              <span class="brand__mark"><Icon name="cpu" :size="20" /></span>
+              <span>{{ storeName }}</span>
+            </RouterLink>
+            <p class="text-sm muted mb-0">{{ t('footer.blurb') }}</p>
+          </div>
+          <div>
+            <div class="site-footer__title">{{ t('footer.categories') }}</div>
+            <RouterLink
+              v-for="cat in publicCategories.slice(0, 6)"
+              :key="cat.id"
+              class="site-footer__link"
+              :to="`/category/${cat.slug}`"
+            >
+              {{ localized(cat, 'name') }}
+            </RouterLink>
+            <RouterLink class="site-footer__link" to="/products">{{ t('common.viewAll') }}</RouterLink>
+          </div>
+          <div>
+            <div class="site-footer__title">{{ t('footer.quickLinks') }}</div>
+            <RouterLink class="site-footer__link" to="/builds">{{ t('nav.builds') }}</RouterLink>
+            <RouterLink class="site-footer__link" to="/build">{{ t('nav.builder') }}</RouterLink>
+            <RouterLink class="site-footer__link" to="/about">{{ t('footer.about') }}</RouterLink>
+            <RouterLink class="site-footer__link" to="/delivery-returns">{{ t('footer.deliveryReturns') }}</RouterLink>
+            <RouterLink class="site-footer__link" to="/warranty">{{ t('footer.warranty') }}</RouterLink>
+            <RouterLink class="site-footer__link" to="/contact">{{ t('footer.contactLink') }}</RouterLink>
+          </div>
+          <div>
+            <div class="site-footer__title">{{ t('footer.contact') }}</div>
+            <a v-if="settings.phone" class="site-footer__link" :href="`tel:${digitsPhone(settings.phone)}`" dir="ltr">
+              <span class="num">{{ settings.phone }}</span>
+            </a>
+            <a v-if="whatsappUrl" class="site-footer__link" :href="whatsappUrl" target="_blank" rel="noopener">{{ t('nav.whatsapp') }}</a>
+            <span v-if="settings.address" class="site-footer__link">{{ settings.address }}</span>
+            <span class="site-footer__link">{{ t('contact.hoursValue') }}</span>
+          </div>
+        </div>
+        <div class="site-footer__bottom">
+          <span>© {{ year }} {{ t('footer.rights') }}</span>
+          <span>{{ t('footer.paymentNote') }}</span>
+        </div>
+      </div>
+    </footer>
+
+    <nav class="mobile-nav" :aria-label="t('nav.menu')">
+      <RouterLink class="mobile-nav__item" :class="{ 'mobile-nav__item--active': isActive('/') }" to="/">
+        <Icon name="home" :size="20" />
+        <span>{{ t('nav.home') }}</span>
+      </RouterLink>
+      <RouterLink class="mobile-nav__item" :class="{ 'mobile-nav__item--active': isUnder('/products') || isUnder('/category') || isUnder('/brand') || isUnder('/product/') }" to="/products">
+        <Icon name="grid" :size="20" />
+        <span>{{ t('nav.products') }}</span>
+      </RouterLink>
+      <RouterLink class="mobile-nav__item" :class="{ 'mobile-nav__item--active': isUnder('/build') && !isUnder('/builds') }" to="/build">
+        <Icon name="wrench" :size="20" />
+        <span>{{ t('nav.builder') }}</span>
+      </RouterLink>
+      <RouterLink class="mobile-nav__item" :class="{ 'mobile-nav__item--active': isUnder('/builds') }" to="/builds">
+        <Icon name="layers" :size="20" />
+        <span>{{ t('nav.builds') }}</span>
+      </RouterLink>
+    </nav>
+  </div>
+</template>
+
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { locale, localized, setLocale, t } from '@/i18n'
+import { theme, toggleTheme } from '@/stores/ui'
+import {
+  settings, publicCategories, storeName, whatsappUrl, digitsPhone,
+  loadSettings, loadPublicCategories,
+} from '@/stores/settings'
+import { initAuth, isLoggedIn, clearAuth, refreshMe } from '@/stores/auth'
+import { cart, refreshCart, setCart, cartLoaded } from '@/stores/cart'
+import Icon from '@/components/Icon.vue'
+
+const route = useRoute()
+const router = useRouter()
+const searchQuery = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const year = new Date().getFullYear()
+
+function isActive(path) {
+  return route.path === path
+}
+function isUnder(prefix) {
+  return route.path === prefix || route.path.startsWith(prefix)
+}
+function submitSearch() {
+  router.push({ path: '/products', query: searchQuery.value ? { q: searchQuery.value } : {} })
+}
+
+function onUnauthorized() {
+  if (clearAuth) {
+    clearAuth()
+  }
+}
+
+onMounted(async () => {
+  window.addEventListener('tt:unauthorized', onUnauthorized)
+  loadSettings()
+  loadPublicCategories()
+  await initAuth()
+  if (!cartLoaded.value) {
+    refreshCart().catch(() => {})
+  }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('tt:unauthorized', onUnauthorized)
+})
+</script>

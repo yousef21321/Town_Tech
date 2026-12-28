@@ -1,29 +1,61 @@
-import { createI18n } from 'vue-i18n'
-import en from '@/locales/en.json'
+import { computed, ref } from 'vue'
+import ar from './ar'
+import en from './en'
 
-const savedLocale = localStorage.getItem('locale') || 'ar'
+const LANG_KEY = 'tt_lang'
+const dicts = { ar, en }
 
-const i18n = createI18n({
-  legacy: false,
-  locale: savedLocale,
-  fallbackLocale: 'en',
-  messages: { en },
-})
-
-const loadedLocales = new Set(['en'])
-
-async function loadLocale(locale) {
-  if (loadedLocales.has(locale)) return
-  const arModule = await import(`@/locales/${locale}.json`)
-  i18n.global.setLocaleMessage(locale, arModule.default)
-  loadedLocales.add(locale)
+function initialLocale() {
+  const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(LANG_KEY) : null
+  return saved === 'en' ? 'en' : 'ar'
 }
 
-const originalSetLocale = i18n.global.setLocale
-i18n.global.setLocale = async (locale) => {
-  await loadLocale(locale)
-  return originalSetLocale.call(i18n.global, locale)
+export const locale = ref(initialLocale())
+
+export function applyLocale(next) {
+  locale.value = next === 'en' ? 'en' : 'ar'
+  try {
+    localStorage.setItem(LANG_KEY, locale.value)
+  } catch (e) { /* ignore */ }
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = locale.value
+    document.documentElement.dir = locale.value === 'ar' ? 'rtl' : 'ltr'
+  }
 }
 
-export { loadLocale }
-export default i18n
+export function setLocale(next) {
+  applyLocale(next)
+}
+
+export function toggleLocale() {
+  applyLocale(locale.value === 'ar' ? 'en' : 'ar')
+}
+
+export function t(key, params) {
+  const lang = locale.value
+  let value = dicts[lang]?.[key]
+  if (value === undefined) value = dicts.ar[key]
+  if (value === undefined) return key
+  if (params && typeof value === 'string') {
+    value = value.replace(/\{(\w+)\}/g, (_, name) => (params[name] !== undefined && params[name] !== null ? String(params[name]) : ''))
+  }
+  return value
+}
+
+export function hasKey(key) {
+  return dicts.ar[key] !== undefined || dicts.en[key] !== undefined
+}
+
+/** Pick the localized field of a bilingual API object: localizedField(category, 'name'). */
+export function localized(obj, field = 'name') {
+  if (!obj) return ''
+  if (locale.value === 'en') {
+    const enValue = obj[`${field}_en`]
+    if (enValue !== null && enValue !== undefined && String(enValue).trim() !== '') return enValue
+  }
+  return obj[field] ?? ''
+}
+
+export function useI18n() {
+  return { locale, t, setLocale, toggleLocale, localized, isRtl: computed(() => locale.value === 'ar') }
+}
