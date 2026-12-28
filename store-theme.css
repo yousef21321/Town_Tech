@@ -1,6 +1,13 @@
 /* ==========================================================================
-   PIXEL PARTS — store theme
+   TOWN TECH: store theme
    Plain CSS. No framework, no build step. One file.
+
+   Identity: near-black navy ground, electric cyan as the action colour,
+   magenta as the highlight, violet as the mid tone: sampled from the
+   TOWN TECH logo (cyan #5FC8FF / magenta #F4569B / violet #B37FEF on
+   #06070D). Glow is a budget, not a decoration: it appears on the hero,
+   the primary button, the active state and the build total, and nowhere
+   else. Every other surface stays flat.
    Laravel + Vue 3 SPA. Arabic RTL default, English LTR toggle.
    Dark is the default look; light is a full peer, not an afterthought.
    --------------------------------------------------------------------------
@@ -27,89 +34,141 @@
    data-theme to re-theme a subtree (used for embedded light panels).
    ========================================================================== */
 
+/* TOWN TECH dark: the default. Colours sampled from the logo and banner. */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* canvas */
-  --bg: #0b0e13;
-  --bg-deep: #080a0e;
-  --surface: #12171e;
-  --surface-2: #171d26;
-  --surface-3: #1e2531;
-  --border: #232b36;
-  --border-strong: #313b48;
+  /* canvas: near-black navy, a hair of blue so it reads as hardware, not void */
+  --bg: #0a0b12;
+  --bg-deep: #06070d;
+  --surface: #0f121c;
+  --surface-2: #151927;
+  --surface-3: #1c2133;
+  --border: #232a3d;
+  --border-strong: #333d57;
 
   /* text */
-  --text: #e9eef5;
-  --text-2: #b6c1ce;
-  --text-3: #8592a3;
-  --text-inverse: #0b0e13;
+  --text: #eef1fa;
+  --text-2: #b7bfd4;
+  --text-3: #858ea6;
+  --text-inverse: #0a0b12;
 
-  /* accent — one colour, used for action and focus only */
-  --accent: #2f6bf2;
-  --accent-hover: #4179ff;
-  --accent-press: #2559d6;
-  --accent-soft: rgba(47, 107, 242, 0.14);
-  --accent-line: rgba(47, 107, 242, 0.42);
-  --on-accent: #ffffff;
+  /* brand: cyan acts, magenta highlights, violet bridges the two */
+  --accent: #5fc8ff;
+  --accent-hover: #7bd4ff;
+  --accent-press: #43b5ef;
+  --accent-soft: rgba(95, 200, 255, 0.12);
+  --accent-line: rgba(95, 200, 255, 0.40);
+  --on-accent: #04121b;
 
-  /* state */
-  --ok: #2fbf71;
-  --ok-soft: rgba(47, 191, 113, 0.13);
-  --warn: #f5a524;
-  --warn-soft: rgba(245, 165, 36, 0.14);
-  --danger: #ff6b6b;
-  --danger-soft: rgba(255, 107, 107, 0.14);
+  --accent-2: #f4569b;
+  --accent-2-hover: #ff6fae;
+  --accent-2-soft: rgba(244, 86, 155, 0.13);
+  --accent-2-line: rgba(244, 86, 155, 0.40);
+  --on-accent-2: #ffffff;
 
-  /* product media plate — the quiet panel a cut-out part sits on */
-  --media-bg: #0f141b;
+  --accent-3: #b37fef;
+  --accent-3-soft: rgba(179, 127, 239, 0.14);
+
+  /* the only gradient allowed at full strength: the mark, the active rule,
+     the hairline above the build total */
+  --brand-gradient: linear-gradient(100deg, #5fc8ff 0%, #b37fef 52%, #f4569b 100%);
+
+  /* glow budget */
+  --glow-sm: 0 4px 16px -8px rgba(95, 200, 255, 0.50);
+  --glow-md: 0 8px 28px -10px rgba(95, 200, 255, 0.50), 0 0 0 1px rgba(95, 200, 255, 0.26);
+  --glow-lg: 0 18px 64px -26px rgba(95, 200, 255, 0.50);
+  --glow-text: 0 0 16px rgba(95, 200, 255, 0.40);
+
+  /* state: deliberately clear of the brand hues: green, amber, a red that is
+     orange-leaning so it never reads as the magenta highlight */
+  --ok: #35d68a;
+  --ok-soft: rgba(53, 214, 138, 0.13);
+  --warn: #f9b234;
+  --warn-soft: rgba(249, 178, 52, 0.14);
+  --danger: #ff5a4d;
+  --danger-soft: rgba(255, 90, 77, 0.14);
+
+  /* product media plate: the quiet panel a cut-out part sits on */
+  --media-bg: #0d1119;
   --media-ink: #8fa6c4;
-  --media-ink-soft: #2a3a4f;
+  --media-ink-soft: #26324a;
 
   /* shadows */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
-  --ring: 0 0 0 3px rgba(47, 107, 242, 0.35);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.50);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.60);
+  --ring: 0 0 0 3px rgba(95, 200, 255, 0.35);
 
   /* hero backdrop */
-  --hero-glow: radial-gradient(120% 90% at 85% 0%, rgba(47, 107, 242, 0.20) 0%, rgba(47, 107, 242, 0) 58%);
+  --hero-glow: radial-gradient(88% 80% at 86% 0%, rgba(95, 200, 255, 0.15) 0%, rgba(95, 200, 255, 0) 62%),
+               radial-gradient(70% 70% at 6% 100%, rgba(244, 86, 155, 0.12) 0%, rgba(244, 86, 155, 0) 60%);
   --grid-line: rgba(255, 255, 255, 0.035);
+
+  /* Scrim for the banner hero. Two layers: a pool of near-black where the copy
+     sits, and a vertical wash that melts the photo into the section below.
+     Tuned for RTL (copy on the right). For an English LTR layout flip the
+     radial's x from 78% to 22%: this token is the only thing to change. */
+  --hero-scrim:
+      radial-gradient(88% 96% at 72% 38%, rgba(6, 7, 13, 0.985) 0%, rgba(6, 7, 13, 0.965) 52%, rgba(6, 7, 13, 0.58) 82%, rgba(6, 7, 13, 0) 100%),
+      linear-gradient(to bottom, rgba(6, 7, 13, 0.82) 0%, rgba(6, 7, 13, 0.52) 40%, rgba(6, 7, 13, 0.62) 72%, rgba(6, 7, 13, 0.96) 100%);
+
+  /* logo */
+  --logo-h: 40px;
 }
 
+/* TOWN TECH light: same hues, darkened to carry weight on paper.
+   Glow is switched off here: coloured light on white reads as a smudge,
+   so the accents lean on solid colour and shadow instead. */
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg: #f6f7f9;
-  --bg-deep: #eceef2;
+  --bg: #f5f6fa;
+  --bg-deep: #e9ebf2;
   --surface: #ffffff;
-  --surface-2: #f2f4f7;
-  --surface-3: #e8ebf0;
-  --border: #e0e5ec;
-  --border-strong: #c9d1dc;
+  --surface-2: #f1f3f8;
+  --surface-3: #e6e9f1;
+  --border: #dfe3ec;
+  --border-strong: #c6ccda;
 
-  --text: #0d1218;
-  --text-2: #46505f;
-  --text-3: #6c7787;
+  --text: #0b0e16;
+  --text-2: #434b5c;
+  --text-3: #687082;
   --text-inverse: #ffffff;
 
-  --accent: #1e5bd6;
-  --accent-hover: #1a4fbb;
-  --accent-press: #17449f;
-  --accent-soft: rgba(30, 91, 214, 0.08);
-  --accent-line: rgba(30, 91, 214, 0.3);
+  --accent: #0b7fb8;
+  --accent-hover: #096b9c;
+  --accent-press: #075a84;
+  --accent-soft: rgba(11, 127, 184, 0.09);
+  --accent-line: rgba(11, 127, 184, 0.32);
   --on-accent: #ffffff;
+
+  --accent-2: #c0276b;
+  --accent-2-hover: #a51f5a;
+  --accent-2-soft: rgba(192, 39, 107, 0.09);
+  --accent-2-line: rgba(192, 39, 107, 0.30);
+  --on-accent-2: #ffffff;
+
+  --accent-3: #6d3fc9;
+  --accent-3-soft: rgba(109, 63, 201, 0.10);
+
+  --brand-gradient: linear-gradient(100deg, #0b7fb8 0%, #6d3fc9 52%, #c0276b 100%);
+
+  --glow-sm: 0 2px 8px rgba(11, 127, 184, 0.18);
+  --glow-md: 0 6px 20px -8px rgba(11, 127, 184, 0.28);
+  --glow-lg: 0 16px 44px -24px rgba(11, 127, 184, 0.28);
+  --glow-text: none;
 
   --ok: #0e7a45;
   --ok-soft: rgba(14, 122, 69, 0.09);
-  --warn: #a86200;
-  --warn-soft: rgba(168, 98, 0, 0.1);
-  --danger: #c62828;
-  --danger-soft: rgba(198, 40, 40, 0.08);
+  --warn: #9a6100;
+  --warn-soft: rgba(154, 97, 0, 0.10);
+  --danger: #c22b1e;
+  --danger-soft: rgba(194, 43, 30, 0.08);
 
-  --media-bg: #f2f4f7;
+  --media-bg: #f1f3f8;
   --media-ink: #55677f;
   --media-ink-soft: #d3dae4;
 
@@ -117,52 +176,75 @@
   --shadow-sm: 0 2px 6px rgba(16, 24, 40, 0.07);
   --shadow-md: 0 10px 28px rgba(16, 24, 40, 0.08);
   --shadow-lg: 0 24px 60px rgba(16, 24, 40, 0.12);
-  --ring: 0 0 0 3px rgba(30, 91, 214, 0.22);
+  --ring: 0 0 0 3px rgba(11, 127, 184, 0.22);
 
-  --hero-glow: radial-gradient(120% 90% at 85% 0%, rgba(30, 91, 214, 0.10) 0%, rgba(30, 91, 214, 0) 58%);
-  --grid-line: rgba(13, 18, 24, 0.045);
+  --hero-glow: radial-gradient(88% 80% at 86% 0%, rgba(11, 127, 184, 0.09) 0%, rgba(11, 127, 184, 0) 62%),
+               radial-gradient(70% 70% at 6% 100%, rgba(192, 39, 107, 0.07) 0%, rgba(192, 39, 107, 0) 60%);
+  --grid-line: rgba(11, 14, 22, 0.045);
+
+  --hero-scrim:
+      radial-gradient(88% 96% at 72% 38%, rgba(245, 246, 250, 0.99) 0%, rgba(245, 246, 250, 0.97) 52%, rgba(245, 246, 250, 0.62) 82%, rgba(245, 246, 250, 0) 100%),
+      linear-gradient(to bottom, rgba(245, 246, 250, 0.84) 0%, rgba(245, 246, 250, 0.54) 40%, rgba(245, 246, 250, 0.64) 72%, rgba(245, 246, 250, 0.97) 100%);
+
+  --logo-h: 40px;
 }
 
 /* Follow the OS only when the app has not chosen a theme. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     color-scheme: light;
-    --bg: #f6f7f9;
-    --bg-deep: #eceef2;
+    --bg: #f5f6fa;
+    --bg-deep: #e9ebf2;
     --surface: #ffffff;
-    --surface-2: #f2f4f7;
-    --surface-3: #e8ebf0;
-    --border: #e0e5ec;
-    --border-strong: #c9d1dc;
-    --text: #0d1218;
-    --text-2: #46505f;
-    --text-3: #6c7787;
+    --surface-2: #f1f3f8;
+    --surface-3: #e6e9f1;
+    --border: #dfe3ec;
+    --border-strong: #c6ccda;
+    --text: #0b0e16;
+    --text-2: #434b5c;
+    --text-3: #687082;
     --text-inverse: #ffffff;
-    --accent: #1e5bd6;
-    --accent-hover: #1a4fbb;
-    --accent-press: #17449f;
-    --accent-soft: rgba(30, 91, 214, 0.08);
-    --accent-line: rgba(30, 91, 214, 0.3);
+    --accent: #0b7fb8;
+    --accent-hover: #096b9c;
+    --accent-press: #075a84;
+    --accent-soft: rgba(11, 127, 184, 0.09);
+    --accent-line: rgba(11, 127, 184, 0.32);
+    --on-accent: #ffffff;
+    --accent-2: #c0276b;
+    --accent-2-hover: #a51f5a;
+    --accent-2-soft: rgba(192, 39, 107, 0.09);
+    --accent-2-line: rgba(192, 39, 107, 0.30);
+    --accent-3: #6d3fc9;
+    --accent-3-soft: rgba(109, 63, 201, 0.10);
+    --brand-gradient: linear-gradient(100deg, #0b7fb8 0%, #6d3fc9 52%, #c0276b 100%);
+    --glow-sm: 0 2px 8px rgba(11, 127, 184, 0.18);
+    --glow-md: 0 6px 20px -8px rgba(11, 127, 184, 0.28);
+    --glow-lg: 0 16px 44px -24px rgba(11, 127, 184, 0.28);
+    --glow-text: none;
     --ok: #0e7a45;
     --ok-soft: rgba(14, 122, 69, 0.09);
-    --warn: #a86200;
-    --warn-soft: rgba(168, 98, 0, 0.1);
-    --danger: #c62828;
-    --danger-soft: rgba(198, 40, 40, 0.08);
-    --media-bg: #f2f4f7;
+    --warn: #9a6100;
+    --warn-soft: rgba(154, 97, 0, 0.10);
+    --danger: #c22b1e;
+    --danger-soft: rgba(194, 43, 30, 0.08);
+    --media-bg: #f1f3f8;
     --media-ink: #55677f;
     --media-ink-soft: #d3dae4;
     --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.06);
     --shadow-sm: 0 2px 6px rgba(16, 24, 40, 0.07);
     --shadow-md: 0 10px 28px rgba(16, 24, 40, 0.08);
     --shadow-lg: 0 24px 60px rgba(16, 24, 40, 0.12);
-    --ring: 0 0 0 3px rgba(30, 91, 214, 0.22);
-    --hero-glow: radial-gradient(120% 90% at 85% 0%, rgba(30, 91, 214, 0.10) 0%, rgba(30, 91, 214, 0) 58%);
-    --grid-line: rgba(13, 18, 24, 0.045);
+    --ring: 0 0 0 3px rgba(11, 127, 184, 0.22);
+    --hero-glow: radial-gradient(88% 80% at 86% 0%, rgba(11, 127, 184, 0.09) 0%, rgba(11, 127, 184, 0) 62%),
+                 radial-gradient(70% 70% at 6% 100%, rgba(192, 39, 107, 0.07) 0%, rgba(192, 39, 107, 0) 60%);
+    --grid-line: rgba(11, 14, 22, 0.045);
+    --hero-scrim:
+        radial-gradient(88% 96% at 72% 38%, rgba(245, 246, 250, 0.99) 0%, rgba(245, 246, 250, 0.97) 52%, rgba(245, 246, 250, 0.62) 82%, rgba(245, 246, 250, 0) 100%),
+        linear-gradient(to bottom, rgba(245, 246, 250, 0.84) 0%, rgba(245, 246, 250, 0.54) 40%, rgba(245, 246, 250, 0.64) 72%, rgba(245, 246, 250, 0.97) 100%);
   }
 }
 
-/* Scale, shape, motion — identical in both themes. */
+/* Scale, shape, motion: identical in both themes. */
 :root {
   /* type */
   --font-sans: "Noto Sans Arabic", "Segoe UI", system-ui, "Liberation Sans", Arial, sans-serif;
@@ -181,7 +263,7 @@
   --fs-38: 38px;
   --fs-48: 48px;
 
-  /* space — 4px rhythm */
+  /* space: 4px rhythm */
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
@@ -401,10 +483,23 @@ small, .text-sm { font-size: var(--fs-12); }
 .btn--primary {
   background: var(--accent);
   color: var(--on-accent);
+  /* cyan is bright, so the button carries its own light instead of a drop shadow */
+  box-shadow: var(--glow-sm);
+}
+.btn--primary:hover { background: var(--accent-hover); box-shadow: var(--glow-md); }
+.btn--primary:active { background: var(--accent-press); box-shadow: var(--glow-sm); }
+
+/* Secondary action: magenta, flat, no glow: it is a highlight, not a beacon. */
+.btn--secondary {
+  background: var(--accent-2);
+  color: var(--on-accent-2);
   box-shadow: var(--shadow-sm);
 }
-.btn--primary:hover { background: var(--accent-hover); }
-.btn--primary:active { background: var(--accent-press); }
+.btn--secondary:hover { background: var(--accent-2-hover); }
+.btn--secondary:active { background: var(--accent-2); }
+
+/* On the banner hero the primary button needs to separate from a busy photo. */
+.hero--banner .btn--primary { box-shadow: var(--glow-md); }
 
 .btn--outline {
   background: transparent;
@@ -513,7 +608,7 @@ small, .text-sm { font-size: var(--fs-12); }
 }
 .search .input { padding-inline-start: var(--s-8); }
 
-/* Quantity stepper — used on PDP and inside a build. */
+/* Quantity stepper: used on PDP and inside a build. */
 .qty {
   display: inline-flex;
   align-items: center;
@@ -604,6 +699,8 @@ small, .text-sm { font-size: var(--fs-12); }
 .badge--out { background: var(--danger-soft); color: var(--danger); }
 .badge--sale { background: var(--warn-soft); color: var(--warn); }
 .badge--accent { background: var(--accent-soft); color: var(--accent); }
+/* Magenta badge: a highlight flag (new, exclusive). One per screen at most. */
+.badge--accent-2 { background: var(--accent-2-soft); color: var(--accent-2); }
 .badge--dot::before {
   content: "";
   inline-size: 6px;
@@ -879,6 +976,7 @@ small, .text-sm { font-size: var(--fs-12); }
 .build-row--empty .build-row__name { color: var(--text-3); font-weight: 500; }
 
 .build__total {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -887,11 +985,23 @@ small, .text-sm { font-size: var(--fs-12); }
   background: var(--surface-2);
   border-block-start: 1px solid var(--border);
 }
+/* One hairline of the brand gradient marks the total as the outcome. */
+.build__total::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline: 0;
+  block-size: 1px;
+  background: var(--brand-gradient);
+  opacity: 0.6;
+}
 .build__total-label { font-size: var(--fs-13); color: var(--text-2); }
 .build__total-note { font-size: var(--fs-11); color: var(--text-3); }
 .build__total-value {
   font-size: var(--fs-24);
   font-weight: 700;
+  color: var(--accent);
+  text-shadow: var(--glow-text);
   font-variant-numeric: tabular-nums;
   direction: ltr;
   unicode-bidi: isolate;
@@ -899,7 +1009,7 @@ small, .text-sm { font-size: var(--fs-12); }
 }
 .build__total-value small { font-size: var(--fs-12); font-weight: 500; color: var(--text-3); margin-inline-start: 4px; }
 
-/* Sticky total for phones — the running number never leaves the screen. */
+/* Sticky total for phones: the running number never leaves the screen. */
 .build-bar {
   position: sticky;
   inset-block-end: 0;
@@ -935,7 +1045,54 @@ small, .text-sm { font-size: var(--fs-12); }
   block-size: var(--header-h);
 }
 
-.brand { display: inline-flex; align-items: center; gap: var(--s-2); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-16); letter-spacing: -0.01em; }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-16);
+  letter-spacing: -0.01em;
+}
+
+/* The real mark. The logo art is a neon ring on black, so it is cropped to a
+   disc: the ring's own shape: and the black ground falls into the header.
+   Height is the only knob: 32px minimum, 40px on desktop, 34px in the footer. */
+.brand__logo {
+  display: block;
+  block-size: var(--logo-h, 40px);
+  inline-size: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--r-full);
+  background: #06070d;
+  /* a hairline keeps the disc from dissolving into a near-black header */
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10);
+  flex: 0 0 auto;
+}
+
+/* Wordmark beside the mark. Optional: the logo art already carries the name,
+   so use this only when the mark is small enough that the letters inside the
+   ring stop reading. */
+.brand__word {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.brand__word b {
+  font-weight: 700;
+  font-size: var(--fs-16);
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+.brand__word span {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--text-3);
+}
+
+/* Legacy square tile, kept for admin or app-bar use where there is no logo art. */
 .brand__mark {
   inline-size: 30px;
   block-size: 30px;
@@ -963,7 +1120,7 @@ small, .text-sm { font-size: var(--fs-12); }
   block-size: 2px;
   margin-block-start: 4px;
   border-radius: var(--r-full);
-  background: var(--accent);
+  background: var(--brand-gradient);
 }
 
 .site-header__actions { display: flex; align-items: center; gap: var(--s-2); margin-inline-start: auto; }
@@ -1057,6 +1214,8 @@ small, .text-sm { font-size: var(--fs-12); }
 .site-footer__title { font-size: var(--fs-13); font-weight: 600; margin-block-end: var(--s-3); }
 .site-footer__link { display: block; font-size: var(--fs-13); color: var(--text-3); padding-block: 4px; }
 .site-footer__link:hover { color: var(--text); }
+.site-footer .brand__logo { --logo-h: 34px; }
+.site-footer .brand { margin-block-end: var(--s-4); }
 .site-footer__bottom {
   margin-block-start: var(--s-7);
   padding-block-start: var(--s-4);
@@ -1090,6 +1249,22 @@ small, .text-sm { font-size: var(--fs-12); }
   mask-image: radial-gradient(80% 60% at 50% 0%, #000 0%, transparent 75%);
   pointer-events: none;
 }
+/* Banner hero. Set --hero-image once on :root or the hero itself:
+     .hero--banner { --hero-image: url("/images/town-tech-banner.jpg"); }
+   The scrim does the work; text sits on it, not on the artwork. */
+.hero--banner {
+  background-image: var(--hero-scrim), var(--hero-image, none);
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+}
+/* The grid lines are a flat-hero device; over a photo they only add noise. */
+.hero--banner::before { display: none; }
+/* Keep the copy above the scrim layer and give it a hair of extra contrast. */
+.hero--banner .hero__inner { z-index: 1; }
+.hero--banner h1 { text-shadow: 0 2px 24px rgba(6, 7, 13, 0.55); }
+.hero--banner .eyebrow { color: var(--accent); }
+
 .hero__inner { position: relative; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: var(--s-9); align-items: center; }
 .hero h1 { font-size: clamp(30px, 3vw, 44px); margin-block: var(--s-3) var(--s-4); }
 .hero__trust { display: flex; gap: var(--s-6); margin-block-start: var(--s-8); flex-wrap: wrap; }
@@ -1335,4 +1510,57 @@ small, .text-sm { font-size: var(--fs-12); }
 @media print {
   .site-header, .mobile-nav, .build-bar, .site-footer, .btn { display: none !important; }
   body { background: #fff; color: #000; }
+}
+
+/* ==========================================================================
+   16. BRAND GLOW UTILITIES  (TOWN TECH)
+   Four places glow: hero, primary button, active state, build total.
+   These helpers exist so the rest of the app does not invent its own.
+   ========================================================================== */
+
+/* Colour helpers. Magenta is for a highlight: a second badge, a "new" flag,
+   an emphasised spec: never for a second primary action. */
+.u-accent { color: var(--accent); }
+.u-accent-2 { color: var(--accent-2); }
+.u-accent-3 { color: var(--accent-3); }
+
+/* The gradient, as text. Use on the wordmark or a single headline word, once
+   per screen at most. Falls back to plain accent text if clipping is missing. */
+.u-brand-text {
+  color: var(--accent);
+  background: var(--brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .u-brand-text { color: transparent; }
+}
+
+/* Glow, by name, so nobody hand-rolls a box-shadow. */
+.glow--sm { box-shadow: var(--glow-sm); }
+.glow--md { box-shadow: var(--glow-md); }
+.glow--lg { box-shadow: var(--glow-lg); }
+
+/* A 1px gradient rule. One per section at most: it is a signature, not a
+   border. Default opacity keeps it from shouting. */
+.neon-rule {
+  block-size: 1px;
+  inline-size: 100%;
+  border: 0;
+  background: var(--brand-gradient);
+  opacity: 0.5;
+  margin-block: var(--s-6);
+}
+.neon-rule--soft { opacity: 0.28; }
+
+/* Active state ring for chips, filters and thumbnails: cyan edge, no glow. */
+.is-active { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+
+/* Hero eyebrow gets a small gradient dash instead of a flat bar. */
+.hero--banner .eyebrow::before { background: var(--brand-gradient); }
+
+/* Focus is cyan in both themes; it is not part of the glow budget. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

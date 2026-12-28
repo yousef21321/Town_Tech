@@ -211,7 +211,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { apiError } from '@/api'
 import { localized, t, locale } from '@/i18n'
@@ -335,4 +335,6 @@ watch(() => route.params.slug, (slug, old) => {
   if (slug && slug !== old) load()
 })
 watch(selection, () => { if (product.value?.can_build) runCompat() }, { deep: true })
+
+onMounted(load)
 </script>

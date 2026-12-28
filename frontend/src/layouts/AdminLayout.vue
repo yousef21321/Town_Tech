@@ -2,7 +2,7 @@
   <div class="admin-shell">
     <aside class="admin-sidebar" :class="{ 'admin-sidebar--open': menuOpen }">
       <RouterLink to="/admin" class="admin-brand">
-        <span class="admin-brand__mark"><Icon name="cpu" :size="18" /></span>
+        <img class="brand__logo" src="/images/brand-logo.jpeg" alt="TOWN TECH" width="34" height="34" />
         <span class="admin-brand__text">
           <span class="admin-brand__name">{{ storeName }}</span>
           <span class="admin-brand__sub">{{ t('admin.panel') }}</span>

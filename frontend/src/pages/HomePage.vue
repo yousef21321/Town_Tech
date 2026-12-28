@@ -3,37 +3,40 @@
     <section class="hero">
       <div class="container">
         <div class="hero__inner">
-          <div>
-            <span class="badge badge--accent">{{ t('home.badge') }}</span>
-            <h1>{{ t('home.title') }}</h1>
-            <p class="text-lg muted mb-0">{{ t('home.subtitle') }}</p>
-            <div class="hero__actions mt-6">
+          <div class="hero__copy">
+            <p class="eyebrow">{{ t('home.badge') }}</p>
+            <h1 class="hero__title">{{ t('home.title') }}</h1>
+            <p class="hero__lead">{{ t('home.subtitle') }}</p>
+            <div class="hero__actions">
               <RouterLink class="btn btn--primary btn--lg" to="/build">
                 <Icon name="wrench" :size="18" />
                 {{ t('home.ctaBuild') }}
               </RouterLink>
-              <RouterLink class="btn btn--outline btn--lg" to="/products">{{ t('home.ctaShop') }}</RouterLink>
-            </div>
-            <div class="hero__trust">
-              <div class="hero__trust-item"><Icon name="truck" :size="18" /><span>{{ t('home.trustDelivery') }}</span></div>
-              <div class="hero__trust-item"><Icon name="shield" :size="18" /><span>{{ t('home.trustCompat') }}</span></div>
-              <div class="hero__trust-item"><Icon name="check" :size="18" /><span>{{ t('home.trustWarranty') }}</span></div>
+              <RouterLink class="hero__link" to="/products">{{ t('home.ctaShop') }}</RouterLink>
             </div>
           </div>
-          <div class="hero__media">
-            <img
-              v-if="heroImage"
-              :src="heroImage"
-              :alt="t('home.heroAlt')"
-              width="1400"
-              height="613"
-              fetchpriority="high"
-            />
-            <div v-else class="skeleton w-full" style="block-size: 100%"></div>
+          <div class="hero__media hero__media--visual" aria-hidden="true">
+            <div class="hero__visual">
+              <div class="hero__visual-ring"></div>
+              <div class="hero__visual-grid">
+                <div class="hero__spec"><span class="hero__spec-label">CPU</span><strong>Ryzen / Intel</strong></div>
+                <div class="hero__spec"><span class="hero__spec-label">GPU</span><strong>RTX / RX</strong></div>
+                <div class="hero__spec"><span class="hero__spec-label">RAM</span><strong>DDR4 / DDR5</strong></div>
+                <div class="hero__spec"><span class="hero__spec-label">SSD</span><strong>NVMe Gen4</strong></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
+
+    <div class="container">
+      <ul class="assurances">
+        <li>{{ t('home.trustWarranty') }}</li>
+        <li>{{ t('home.trustDelivery') }}</li>
+        <li>{{ t('home.trustCompat') }}</li>
+      </ul>
+    </div>
 
     <section class="section section--tight">
       <div class="container">
@@ -193,7 +196,7 @@ const data = reactive({ categories: [], featured_builds: [], latest_products: []
 
 const heroImage = computed(() => {
   const path = data.hero?.image || settings.hero_image
-  return assetUrl(path)
+  return assetUrl(path) || '/images/hero-banner.jpeg'
 })
 
 onMounted(async () => {
