@@ -171,6 +171,7 @@ class ProductController extends Controller
             'brand_id' => $data['brand_id'] ?? null,
             'main_category_id' => $data['main_category_id'],
             'product_type_id' => $data['product_type_id'] ?? null,
+            'platform' => $data['platform'] ?? 'shared',
             'price_egp' => Money::decimal($data['price_egp']),
             'build_price_egp' => isset($data['build_price_egp']) && $data['build_price_egp'] !== '' && $data['build_price_egp'] !== null
                 ? Money::decimal($data['build_price_egp']) : null,

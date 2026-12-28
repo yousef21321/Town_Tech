@@ -156,6 +156,7 @@ class CartService
             'meta' => [
                 'build_id' => $build->id,
                 'name' => $build->name,
+                'platform' => $build->platform,
                 'image' => $build->image_path,
                 'parts' => $this->builds->partsSnapshot($build),
             ],
@@ -176,6 +177,7 @@ class CartService
             'meta' => [
                 'build_id' => $build->id,
                 'name' => $build->name,
+                'platform' => $build->platform,
                 'image' => $build->image_path,
                 'parts' => $this->builds->partsSnapshot($build),
             ],

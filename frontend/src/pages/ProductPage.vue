@@ -218,7 +218,8 @@ import { localized, t, locale } from '@/i18n'
 import { assetUrl } from '@/utils/assetUrl'
 import { formatMoney, discountPercent } from '@/utils/format'
 import { addProductToCart } from '@/stores/cart'
-import { setSlot, evaluateProduct, selection } from '@/stores/build'
+import { setSlot, evaluateProduct, selection, buildPlatform, setPlatform } from '@/stores/build'
+import { confirmDialog } from '@/stores/ui'
 import { toastOk, toastError } from '@/stores/ui'
 import Price from '@/components/Price.vue'
 import QtyStepper from '@/components/QtyStepper.vue'
@@ -326,8 +327,34 @@ async function addToCart() {
 }
 
 async function addToBuild() {
-  if (!product.value?.can_build) return
-  await setSlot(product.value.build_slot, product.value, 1)
+  const p = product.value
+  if (!p?.can_build) return
+  const slot = p.build_slot
+  const locked = ['cpu', 'motherboard'].includes(slot)
+  const partPlatform = p.platform || 'shared'
+
+  if (locked && (partPlatform === 'amd' || partPlatform === 'intel')) {
+    const current = buildPlatform.value
+    if (current && current !== partPlatform) {
+      const currentName = current === 'amd' ? 'Ryzen (AMD)' : 'Intel'
+      const partName = partPlatform === 'amd' ? 'Ryzen (AMD)' : 'Intel'
+      const ok = await confirmDialog({
+        title: 'منصة مختلفة',
+        message: `التجميعة اللي بتعملها ${currentName}. تحب نبدأ تجميعة ${partName} ونضيف القطعة دي؟`,
+        confirmLabel: `ابدأ تجميعة ${partName}`,
+        cancelLabel: t('common.cancel'),
+        danger: true,
+      })
+      if (!ok) return
+      setPlatform(partPlatform, { force: true })
+    } else if (!current) {
+      setPlatform(partPlatform, { force: true })
+    }
+  } else if (locked && !buildPlatform.value) {
+    // legacy product without platform set - let builder/server decide
+  }
+
+  await setSlot(slot, p, 1)
   router.push('/build')
 }
 

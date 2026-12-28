@@ -46,6 +46,12 @@ class BuildController extends Controller
         if ($request->filled('use_case')) {
             $query->where('use_case', $request->input('use_case'));
         }
+        if ($request->filled('platform')) {
+            $platform = (string) $request->input('platform');
+            if (in_array($platform, ['amd','intel'], true)) {
+                $query->where('platform', $platform);
+            }
+        }
         if ($request->filled('q')) {
             $q = trim((string) $request->input('q'));
             $query->where(function ($w) use ($q) {
@@ -82,6 +88,7 @@ class BuildController extends Controller
             'name' => trim($data['name']),
             'slug' => ! empty($data['slug']) ? $data['slug'] : null,
             'description' => $data['description'] ?? null,
+            'platform' => $data['platform'],
             'use_case' => $data['use_case'],
             'status' => 'draft',
             'assembly_fee_egp' => Money::decimal($data['assembly_fee_egp'] ?? Setting::get('assembly_fee_default', '0')),
@@ -103,9 +110,22 @@ class BuildController extends Controller
     public function update(BuildRequest $request, Build $build): JsonResponse
     {
         $data = $request->validated();
+        $newPlatform = $data['platform'];
+        if ($build->platform && $build->platform !== $newPlatform) {
+            $locked = $build->items()->whereIn('slot', ['cpu', 'motherboard'])->exists();
+            if ($locked && ! $request->boolean('confirm_platform_change')) {
+                throw ValidationException::withMessages([
+                    'platform' => 'لو غيّرت المنصة، المعالج والمذربورد هيتشالوا. أكّد التغيير عشان نكمّل.',
+                ]);
+            }
+            if ($locked) {
+                $build->items()->whereIn('slot', ['cpu', 'motherboard'])->delete();
+            }
+        }
         $payload = [
             'name' => trim($data['name']),
             'description' => $data['description'] ?? null,
+            'platform' => $newPlatform,
             'use_case' => $data['use_case'],
             'assembly_fee_egp' => Money::decimal($data['assembly_fee_egp'] ?? 0),
             'discount_egp' => Money::decimal($data['discount_egp'] ?? 0),
@@ -210,7 +230,12 @@ class BuildController extends Controller
         $brandId = $request->filled('brand_id') ? (int) $request->input('brand_id') : null;
         $sort = (string) $request->input('sort', 'name');
 
-        $items = $this->builds->compatibleCandidates($slot, $selection, $search, $brandId, $sort);
+        $platform = $request->input('platform');
+        $buildId = $request->input('build_id');
+        if (!$platform && $buildId) {
+            $platform = \App\Models\Build::whereKey($buildId)->value('platform');
+        }
+        $items = $this->builds->compatibleCandidates($slot, $selection, $search, $brandId, $sort, $platform ? (string) $platform : null);
 
         $categoryId = $this->builds->categoryIdForSlot($slot);
         $brands = [];

@@ -44,6 +44,11 @@
             <option value="">{{ t('admin.useCase') }}</option>
             <option v-for="u in useCases" :key="u" :value="u">{{ t(`useCase.${u}`) }}</option>
           </select>
+          <select v-if="filters.tab !== 'requests'" v-model="filters.platform" class="select" aria-label="المنصة" @change="applyFilters">
+            <option value="">كل المنصات</option>
+            <option value="amd">Ryzen (AMD)</option>
+            <option value="intel">Intel</option>
+          </select>
           <select v-if="filters.tab === 'requests'" v-model="filters.request_status" class="select" :aria-label="t('admin.requestStatus')" @change="applyFilters">
             <option value="">{{ t('admin.requestStatus') }}</option>
             <option value="new">{{ t('status.requestNew') }}</option>
@@ -145,6 +150,7 @@
             <thead>
               <tr>
                 <th>{{ t('admin.build') }}</th>
+                <th>المنصة</th>
                 <th>{{ t('admin.useCase') }}</th>
                 <th>{{ t('admin.parts') }}</th>
                 <th>{{ t('admin.orderTotal') }}</th>
@@ -461,6 +467,7 @@ const filters = reactive({
   q: String(route.query.q || ''),
   use_case: String(route.query.use_case || ''),
   request_status: String(route.query.request_status || ''),
+  platform: String(route.query.platform || ''),
   page: Number(route.query.page || 1) || 1,
 })
 
@@ -493,6 +500,7 @@ function queryParams() {
   } else {
     if (filters.tab === 'published' || filters.tab === 'draft') p.status = filters.tab
     if (filters.use_case) p.use_case = filters.use_case
+    if (filters.platform) p.platform = filters.platform
   }
   return p
 }

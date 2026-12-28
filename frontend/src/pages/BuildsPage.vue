@@ -24,6 +24,11 @@
       <div class="card mb-4">
         <div class="card__body stack stack--sm">
           <div class="row">
+            <button type="button" class="chip" :aria-pressed="!filters.platform" @click="setPlatform('')">كل المنصات</button>
+            <button type="button" class="chip" :aria-pressed="filters.platform === 'amd'" @click="setPlatform('amd')">Ryzen (AMD)</button>
+            <button type="button" class="chip" :aria-pressed="filters.platform === 'intel'" @click="setPlatform('intel')">Intel</button>
+          </div>
+          <div class="row">
             <button type="button" class="chip" :aria-pressed="!filters.use_case" @click="setUseCase('')">{{ t('builds.allUseCases') }}</button>
             <button
               v-for="uc in useCases"
@@ -104,7 +109,7 @@ const loading = ref(true)
 const error = ref('')
 const builds = ref([])
 const pagination = reactive({ current_page: 1, last_page: 1 })
-const filters = reactive({ use_case: '', q: '', min_price: '', max_price: '', sort: 'featured', page: 1 })
+const filters = reactive({ platform: '', use_case: '', q: '', min_price: '', max_price: '', sort: 'featured', page: 1 })
 
 const useCases = computed(() => buildConfig.value.use_cases || [])
 
@@ -113,6 +118,7 @@ async function load() {
   error.value = ''
   try {
     const params = { page: filters.page, per_page: 9, sort: filters.sort }
+    if (filters.platform) params.platform = filters.platform
     if (filters.use_case) params.use_case = filters.use_case
     if (filters.q) params.q = filters.q
     if (filters.min_price) params.min_price = filters.min_price
@@ -128,6 +134,11 @@ async function load() {
   }
 }
 
+function setPlatform(value) {
+  filters.platform = value === filters.platform ? '' : value
+  filters.page = 1
+  load()
+}
 function setUseCase(value) {
   filters.use_case = value === filters.use_case ? '' : value
   filters.page = 1
@@ -138,7 +149,7 @@ function applyFilters() {
   load()
 }
 function reset() {
-  Object.assign(filters, { use_case: '', q: '', min_price: '', max_price: '', sort: 'featured', page: 1 })
+  Object.assign(filters, { platform: '', use_case: '', q: '', min_price: '', max_price: '', sort: 'featured', page: 1 })
   load()
 }
 function setPage(page) {

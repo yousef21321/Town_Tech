@@ -16,7 +16,7 @@ class CompatibilityService
     /**
      * @param array<string, array{product: Product, quantity: int}> $slots
      */
-    public function evaluateProducts(array $slots): array
+    public function evaluateProducts(array $slots, ?string $buildPlatform = null): array
     {
         $norm = [];
         foreach ($slots as $slot => $entry) {
@@ -39,6 +39,47 @@ class CompatibilityService
         $monitor = $norm['monitor'] ?? null;
 
         // ---------- HARD RULES ----------
+
+        // 0. Platform lock (build platform vs CPU/motherboard)
+        if (in_array($buildPlatform, ['amd','intel'], true)) {
+            foreach (['cpu' => 'المعالج', 'motherboard' => 'المذربورد'] as $slot => $slotName) {
+                $entry = $slots[$slot] ?? ($norm[$slot] ?? null);
+                if (! $entry || ! isset($entry['product'])) continue;
+                $p = $entry['product'];
+                $pPlatform = $p->platform ?: 'shared';
+                if ($pPlatform === 'shared') {
+                    $socket = $this->str($p, 'socket');
+                    $derived = \App\Models\Product::platformForSocket($socket);
+                    if ($derived) $pPlatform = $derived;
+                }
+                if ($pPlatform !== $buildPlatform) {
+                    $buildName = $buildPlatform === 'amd' ? 'Ryzen (AMD)' : 'Intel';
+                    $partName = $pPlatform === 'intel' ? 'Intel' : ($pPlatform === 'amd' ? 'Ryzen (AMD)' : 'منصة مختلفة');
+                    $issues[] = $this->issue($slot, 'platform.mismatch', 'hard',
+                        "التجميعة دي {$buildName}، مينفعش تحط عليها {$slotName} {$partName}. غيّر {$slotName} أو ابدأ تجميعة {$partName}.",
+                        "This {$buildName} build cannot use a {$partName} {$slot}. Change the part or start a {$partName} build.");
+                }
+                $socket = $this->str($p, 'socket');
+                $socketPlatform = \App\Models\Product::platformForSocket($socket);
+                if ($socket !== '' && $socketPlatform && $socketPlatform !== $buildPlatform) {
+                    $buildName = $buildPlatform === 'amd' ? 'Ryzen (AMD)' : 'Intel';
+                    $issues[] = $this->issue($slot, 'platform.socket_mismatch', 'hard',
+                        "سوكت {$slotName} ({$socket}) مش تابع لمنصة {$buildName}.",
+                        "{$slotName} socket ({$socket}) does not belong to {$buildName} platform.");
+                }
+            }
+        } elseif ($buildPlatform === null || $buildPlatform === '') {
+            // no build platform provided; still detect cross-platform CPU/MB pair
+            $cpuP = $cpu ? ($cpu['product']->platform ?: \App\Models\Product::platformForSocket($this->str($cpu['product'], 'socket'))) : null;
+            $mbP = $mb ? ($mb['product']->platform ?: \App\Models\Product::platformForSocket($this->str($mb['product'], 'socket'))) : null;
+            if ($cpuP && $mbP && $cpuP !== 'shared' && $mbP !== 'shared' && $cpuP !== $mbP) {
+                $cpuName = $cpuP === 'amd' ? 'AMD (Ryzen)' : 'Intel';
+                $mbName = $mbP === 'amd' ? 'AMD (Ryzen)' : 'Intel';
+                $issues[] = $this->issue('motherboard', 'platform.mismatch', 'hard',
+                    "المعالج {$cpuName} والمذربورد {$mbName} من منصتين مختلفين.",
+                    "CPU platform {$cpuName} and motherboard platform {$mbName} do not match.");
+            }
+        }
 
         // 1. CPU socket == motherboard socket
         if ($cpu && $mb) {
@@ -257,7 +298,7 @@ class CompatibilityService
             }
             $slots[$item->slot] = ['product' => $item->product, 'quantity' => max(1, (int) $item->quantity)];
         }
-        return $this->evaluateProducts($slots);
+        return $this->evaluateProducts($slots, $build->platform);
     }
 
     /**

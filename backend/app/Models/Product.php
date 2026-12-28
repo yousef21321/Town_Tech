@@ -9,7 +9,7 @@ class Product extends Model
 {
     protected $fillable = [
         'name', 'name_en', 'slug', 'description', 'description_en', 'brand_id',
-        'main_category_id', 'product_type_id', 'price_egp', 'build_price_egp',
+        'main_category_id', 'product_type_id', 'platform', 'price_egp', 'build_price_egp',
         'price_usd', 'compare_at_price_egp', 'sku', 'stock_quantity', 'low_stock_alert',
         'warranty_months', 'status', 'is_active', 'sort_order', 'search_normalized',
     ];
@@ -89,6 +89,37 @@ class Product extends Model
         }
         $slug = $this->mainCategory?->slug;
         return $slug !== null && in_array($slug, config('shop.build_compatible_categories', []), true);
+    }
+
+    public function isPlatformLockedCategory(): bool
+    {
+        $slug = $this->mainCategory?->slug;
+        return in_array($slug, ['processors', 'motherboards'], true);
+    }
+
+    public static function platformForSocket(?string $socket): ?string
+    {
+        $socket = strtoupper(trim((string) $socket));
+        if ($socket === '') return null;
+
+        $map = [];
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('platforms')) {
+                $map = Platform::activeMap();
+            }
+        } catch (\Throwable $e) {
+            $map = [];
+        }
+        if (!$map) {
+            $map = (array) config('platforms', []);
+        }
+
+        foreach ($map as $platform => $sockets) {
+            foreach ((array) $sockets as $s) {
+                if (strtoupper((string) $s) === $socket) return (string) $platform;
+            }
+        }
+        return null;
     }
 
     public function isInStock(): bool

@@ -17,7 +17,9 @@
           </div>
           <div class="hero__media hero__media--visual" aria-hidden="true">
             <div class="hero__visual">
-              <div class="hero__visual-ring"></div>
+              <div class="hero__visual-ring">
+                <img class="hero__visual-logo" src="/images/brand-logo.jpeg" alt="" width="120" height="120" loading="eager" />
+              </div>
               <div class="hero__visual-grid">
                 <div class="hero__spec"><span class="hero__spec-label">CPU</span><strong>Ryzen / Intel</strong></div>
                 <div class="hero__spec"><span class="hero__spec-label">GPU</span><strong>RTX / RX</strong></div>

@@ -118,6 +118,8 @@ const props = defineProps({
   selection: { type: Object, default: () => ({}) },
   current: { type: Number, default: null },
   mode: { type: String, default: 'public' },
+  platform: { type: String, default: '' },
+  buildId: { type: [Number, String], default: null },
 })
 const emit = defineEmits(['close', 'choose', 'remove'])
 
@@ -148,6 +150,8 @@ function buildParams() {
   const params = { sort: sort.value }
   if (query.value) params.q = query.value
   if (brandId.value) params.brand_id = brandId.value
+  if (props.platform) params.platform = props.platform
+  if (props.buildId) params.build_id = props.buildId
   const context = {}
   for (const [slot, val] of Object.entries(props.selection || {})) {
     if (slot === props.slot) continue

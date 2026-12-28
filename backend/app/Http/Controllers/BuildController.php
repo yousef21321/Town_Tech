@@ -30,6 +30,12 @@ class BuildController extends Controller
         if ($request->filled('use_case')) {
             $query->where('use_case', $request->input('use_case'));
         }
+        if ($request->filled('platform')) {
+            $platform = (string) $request->input('platform');
+            if (in_array($platform, ['amd','intel'], true)) {
+                $query->where('platform', $platform);
+            }
+        }
         if ($request->filled('min_price')) {
             $query->where('total_egp', '>=', (float) $request->input('min_price'));
         }
@@ -90,6 +96,10 @@ class BuildController extends Controller
         return response()->json([
             'slots' => $slots,
             'assembly_fee_egp' => Money::decimal(Setting::get('assembly_fee_default', '0')),
+            'platforms' => [
+                ['value' => 'amd', 'label_ar' => 'Ryzen (AMD)', 'label_en' => 'Ryzen (AMD)'],
+                ['value' => 'intel', 'label_ar' => 'Intel', 'label_en' => 'Intel'],
+            ],
             'use_cases' => [
                 ['value' => 'gaming', 'label_ar' => 'ألعاب', 'label_en' => 'Gaming'],
                 ['value' => 'office', 'label_ar' => 'مكتبي', 'label_en' => 'Office'],
@@ -109,7 +119,8 @@ class BuildController extends Controller
         if (! is_array($items)) {
             $items = [];
         }
-        $data = $this->builds->preview($items);
+        $platform = $request->input('platform');
+        $data = $this->builds->preview($items, is_string($platform) ? $platform : null);
 
         // Build quote readiness and warnings attached per slot
         return response()->json($data);
@@ -134,7 +145,8 @@ class BuildController extends Controller
         $brandId = $request->filled('brand_id') ? (int) $request->input('brand_id') : null;
         $sort = (string) $request->input('sort', 'name');
 
-        $results = $this->builds->compatibleCandidates($slot, $selection, $search, $brandId, $sort);
+        $platform = $request->input('platform');
+        $results = $this->builds->compatibleCandidates($slot, $selection, $search, $brandId, $sort, $platform ? (string) $platform : null);
 
         $slotCfg = $this->builds->slotConfig($slot);
         $categoryId = $this->builds->categoryIdForSlot($slot);
@@ -187,6 +199,7 @@ class BuildController extends Controller
     private function handleCustom(Request $request, string $action, ?\App\Services\CartService $carts = null): JsonResponse
     {
         $validated = app(\App\Http\Requests\CustomBuildRequest::class)->validated();
+        $validated['platform'] = $request->input('platform');
 
         if ($action === 'save' && ! $request->user()) {
             return response()->json([

@@ -16,7 +16,10 @@
       </div>
     </RouterLink>
     <div class="p-card__body">
-      <span v-if="product.brand" class="p-card__brand lat">{{ product.brand.name }}</span>
+      <div class="row" style="gap:6px; align-items:center; flex-wrap:wrap">
+        <span v-if="product.brand" class="p-card__brand lat">{{ product.brand.name }}</span>
+        <span v-if="product.platform && product.platform !== 'shared'" class="badge" style="font-size:10px">{{ product.platform === 'amd' ? 'Ryzen' : 'Intel' }}</span>
+      </div>
       <h3 class="p-card__title">
         <RouterLink :to="`/product/${product.slug}`">{{ name }}</RouterLink>
       </h3>

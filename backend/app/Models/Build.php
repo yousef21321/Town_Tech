@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Build extends Model
 {
     protected $fillable = [
-        'name', 'slug', 'description', 'image_path', 'use_case', 'status',
+        'name', 'slug', 'description', 'platform', 'image_path', 'use_case', 'status',
         'assembly_fee_egp', 'discount_egp', 'total_egp', 'is_featured', 'sort_order',
         'user_id', 'customer_name', 'customer_phone', 'notes', 'quote_requested',
         'request_status', 'converted_order_id',

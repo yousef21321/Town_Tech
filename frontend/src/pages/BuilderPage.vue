@@ -27,7 +27,31 @@
 
       <div v-else class="build-layout">
         <div class="stack stack--lg">
-          <section class="build">
+          <section v-if="!buildPlatform" class="card">
+            <div class="card__body stack">
+              <div>
+                <h2 class="h3 mb-0">اختار المنصة الأول</h2>
+                <p class="muted mt-4 mb-0">التجميعة يا Ryzen (AMD) يا Intel. الاختيار ده بيحدد المعالج والمذربورد بس، وباقي القطع متاحة للاتنين.</p>
+              </div>
+              <div class="row" style="gap:12px; flex-wrap:wrap">
+                <button type="button" class="btn btn--primary btn--lg" @click="choosePlatform('amd')">Ryzen (AMD)</button>
+                <button type="button" class="btn btn--outline btn--lg" @click="choosePlatform('intel')">Intel</button>
+              </div>
+            </div>
+          </section>
+
+          <section v-else class="build">
+            <div class="build__head">
+              <div>
+                <h2 class="build__title">{{ t('build.summaryTitle') }}</h2>
+                <span class="build__meta">{{ t('builds.partsCount', { count: itemsInPreview }) }}</span>
+              </div>
+              <div class="row" style="gap:8px">
+                <span class="chip chip--active">المنصة: {{ buildPlatform === 'amd' ? 'Ryzen (AMD)' : 'Intel' }}</span>
+                <button type="button" class="btn btn--ghost btn--sm" @click="askChangePlatform">غيّر المنصة</button>
+                <span v-if="previewLoading" class="text-xs muted">{{ t('common.loading') }}</span>
+              </div>
+            </div>
             <div class="build__head">
               <div>
                 <h2 class="build__title">{{ t('build.summaryTitle') }}</h2>
@@ -104,7 +128,7 @@
           </div>
         </div>
 
-        <aside class="build-side build-side--desktop">
+        <aside v-if="buildPlatform" class="build-side build-side--desktop">
           <CompatPanel :preview="preview" />
 
           <div class="card summary">
@@ -151,7 +175,7 @@
       </div>
     </div>
 
-    <div class="build-bar">
+    <div v-if="buildPlatform" class="build-bar">
       <div>
         <div class="build__total-note">{{ t('build.mobileTotal') }}</div>
         <Price :value="preview?.total_egp || '0.00'" />
@@ -169,6 +193,7 @@
       :selection="selection"
       :current="picker.current"
       mode="public"
+      :platform="buildPlatform"
       @close="picker.open = false"
       @choose="choosePart"
       @remove="removeAndClose"
@@ -218,9 +243,9 @@ import { localized, t } from '@/i18n'
 import { assetUrl } from '@/utils/assetUrl'
 import { formatMoney } from '@/utils/format'
 import {
-  buildConfig, configLoaded, selection, preview, previewLoading,
+  buildConfig, configLoaded, selection, buildPlatform, preview, previewLoading,
   loadBuildConfig, initBuilder, refreshPreview, setSlot, setSlotQuantity,
-  removeSlot, clearSelection, replaceSelection, slotQuantity, selectedSlotCount,
+  removeSlot, clearSelection, replaceSelection, setPlatform, slotQuantity, selectedSlotCount,
 } from '@/stores/build'
 import { setCart } from '@/stores/cart'
 import { isLoggedIn } from '@/stores/auth'
@@ -277,7 +302,32 @@ function slotIcon(key) {
   return SLOT_ICONS[key] || 'box'
 }
 
+function choosePlatform(value) {
+  setPlatform(value, { force: true })
+}
+
+async function askChangePlatform() {
+  const next = buildPlatform.value === 'amd' ? 'intel' : 'amd'
+  const hasLocked = !!(selection.value.cpu || selection.value.motherboard)
+  const msg = hasLocked
+    ? `لو غيّرت المنصة لـ ${next === 'amd' ? 'Ryzen (AMD)' : 'Intel'}، المعالج والمذربورد هيتشالوا. تحب تكمل؟`
+    : `عايز تغيّر المنصة لـ ${next === 'amd' ? 'Ryzen (AMD)' : 'Intel'}؟`
+  const ok = await confirmDialog({
+    title: 'تغيير المنصة',
+    message: msg,
+    confirmLabel: 'غيّر المنصة',
+    cancelLabel: t('common.cancel'),
+    danger: hasLocked,
+  })
+  if (!ok) return
+  setPlatform(next, { force: true })
+}
+
 function openPicker(slot) {
+  if (['cpu','motherboard'].includes(slot.key) && !buildPlatform.value) {
+    toastError('اختار منصة التجميعة الأول.')
+    return
+  }
   picker.slot = slot.key
   picker.label = slotLabel(slot)
   picker.current = selection.value[slot.key]?.product_id || null
@@ -317,6 +367,7 @@ async function addToCart() {
   try {
     const { data } = await api.post('/api/build/cart', {
       items: selection.value,
+      platform: buildPlatform.value,
       action: 'cart',
     })
     if (data.cart) setCart(data.cart)
@@ -344,7 +395,7 @@ async function saveBuild() {
   }
   busy.value = 'save'
   try {
-    await api.post('/api/build/save', { items: selection.value, action: 'save' })
+    await api.post('/api/build/save', { items: selection.value, platform: buildPlatform.value, action: 'save' })
     toastOk(t('build.saved'))
   } catch (e) {
     if (statusOf(e) === 401) {
@@ -370,6 +421,7 @@ async function submitQuote() {
   try {
     await api.post('/api/build/quote', {
       items: selection.value,
+      platform: buildPlatform.value,
       action: 'quote',
       customer_name: quote.name || undefined,
       customer_phone: quote.phone,
@@ -400,6 +452,9 @@ async function loadFromQuery() {
   if (!slug || typeof slug !== 'string') return
   try {
     const { data } = await api.get(`/api/builds/${slug}`)
+    if (data.platform) {
+      setPlatform(data.platform, { force: true })
+    }
     replaceSelection(data.items || [], { refresh: false })
     await refreshPreview()
   } catch (e) { /* ignore missing build */ }

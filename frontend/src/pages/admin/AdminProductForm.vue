@@ -60,6 +60,17 @@
               </select>
               <span v-if="errors.product_type_id" class="help help--error">{{ errors.product_type_id }}</span>
             </div>
+
+            <div v-if="isPlatformCategory" class="field">
+              <label class="label" for="p-platform">المنصة <span class="text-danger">*</span></label>
+              <select id="p-platform" v-model="form.platform" class="select" :class="{ 'input--error': errors.platform }">
+                <option value="">اختار المنصة</option>
+                <option value="amd">AMD (Ryzen)</option>
+                <option value="intel">Intel</option>
+              </select>
+              <span class="help">للمعالجات والمذربوردات فقط: AM4/AM5 = AMD، LGA = Intel.</span>
+              <span v-if="errors.platform" class="help help--error">{{ errors.platform }}</span>
+            </div>
             <div class="field">
               <label class="label" for="p-brand">{{ t('admin.brandOptional') }} <span class="label__opt">{{ t('common.optional') }}</span></label>
               <select id="p-brand" v-model="form.brand_id" class="select" :class="{ 'input--error': errors.brand_id }">
@@ -333,13 +344,14 @@ let variantKey = 0
 
 const form = reactive({
   name: '', name_en: '', slug: '', description: '', description_en: '',
-  brand_id: '', main_category_id: '', product_type_id: '',
+  brand_id: '', main_category_id: '', product_type_id: '', platform: 'shared',
   price_egp: '', build_price_egp: '', compare_at_price_egp: '', price_usd: '',
   sku: '', stock_quantity: '0', low_stock_alert: '3', warranty_months: '',
   status: 'draft', is_active: true, sort_order: '0',
 })
 
 const selectedCategory = computed(() => categories.value.find((c) => String(c.id) === String(form.main_category_id)) || null)
+const isPlatformCategory = computed(() => ['processors','motherboards'].includes(selectedCategory.value?.slug))
 const typeOptions = computed(() => selectedCategory.value?.product_types || [])
 
 function clearErrors() {
@@ -413,6 +425,7 @@ function payload() {
     brand_id: form.brand_id ? Number(form.brand_id) : null,
     main_category_id: form.main_category_id ? Number(form.main_category_id) : null,
     product_type_id: form.product_type_id ? Number(form.product_type_id) : null,
+    platform: isPlatformCategory.value ? (form.platform || null) : 'shared',
     price_egp: form.price_egp,
     build_price_egp: form.build_price_egp === '' ? null : form.build_price_egp,
     compare_at_price_egp: form.compare_at_price_egp === '' ? null : form.compare_at_price_egp,

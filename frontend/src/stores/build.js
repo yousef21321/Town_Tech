@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import api, { extractErrors } from '@/api'
 
 const SELECTION_KEY = 'tt_build_selection'
+const PLATFORM_KEY = 'tt_build_platform'
 
 function loadSelection() {
   try {
@@ -20,9 +21,17 @@ function loadSelection() {
   }
 }
 
+function loadPlatform() {
+  try {
+    const v = localStorage.getItem(PLATFORM_KEY)
+    return (v === 'amd' || v === 'intel') ? v : ''
+  } catch (e) { return '' }
+}
+
 export const buildConfig = ref({ slots: [], assembly_fee_egp: '0.00', use_cases: [] })
 export const configLoaded = ref(false)
 export const selection = ref(loadSelection())
+export const buildPlatform = ref(loadPlatform())
 export const preview = ref(null)
 export const previewLoading = ref(false)
 export const previewError = ref('')
@@ -33,6 +42,8 @@ let previewSeq = 0
 function persist() {
   try {
     localStorage.setItem(SELECTION_KEY, JSON.stringify(selection.value))
+    if (buildPlatform.value) localStorage.setItem(PLATFORM_KEY, buildPlatform.value)
+    else localStorage.removeItem(PLATFORM_KEY)
   } catch (e) { /* ignore */ }
 }
 
@@ -55,7 +66,9 @@ export async function refreshPreview() {
   previewLoading.value = true
   previewError.value = ''
   try {
-    const { data } = await api.post('/api/build/preview', { items: selection.value })
+    const payload = { items: selection.value }
+    if (buildPlatform.value) payload.platform = buildPlatform.value
+    const { data } = await api.post('/api/build/preview', payload)
     if (mySeq === previewSeq) {
       preview.value = data
       previewError.value = ''
@@ -110,6 +123,28 @@ export function clearSelection() {
   return refreshPreview()
 }
 
+export function setPlatform(value, { force = false } = {}) {
+  const next = (value === 'amd' || value === 'intel') ? value : ''
+  const prev = buildPlatform.value
+  if (next === prev) return { changed: false, cleared: false }
+  const hasLocked = !!(selection.value.cpu || selection.value.motherboard)
+  if (!force && hasLocked && prev && next && prev !== next) {
+    return { changed: false, cleared: false, needsConfirm: true }
+  }
+  buildPlatform.value = next
+  let cleared = false
+  if (hasLocked && prev && next && prev !== next) {
+    const s = { ...selection.value }
+    delete s.cpu
+    delete s.motherboard
+    selection.value = s
+    cleared = true
+  }
+  persist()
+  refreshPreview()
+  return { changed: true, cleared }
+}
+
 export function replaceSelection(items, { refresh = true } = {}) {
   const next = {}
   for (const item of items || []) {
@@ -133,7 +168,9 @@ function issueKey(issue) {
 }
 
 async function previewCall(items) {
-  const { data } = await api.post('/api/build/preview', { items })
+  const payload = { items }
+  if (buildPlatform.value) payload.platform = buildPlatform.value
+  const { data } = await api.post('/api/build/preview', payload)
   return data
 }
 
@@ -180,6 +217,7 @@ export const buildStore = {
   buildConfig,
   configLoaded,
   selection,
+  buildPlatform,
   preview,
   previewLoading,
   previewError,
@@ -192,6 +230,7 @@ export const buildStore = {
   removeSlot,
   clearSelection,
   replaceSelection,
+  setPlatform,
   slotQuantity,
   slotInfo,
   evaluateProduct,

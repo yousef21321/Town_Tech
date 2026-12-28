@@ -46,6 +46,101 @@ class BuildService
         return Money::toPiasters($product->build_price_egp ?? $product->price_egp);
     }
 
+    public function assertPlatformAllowed(Build $build, string $slot, Product $product): void
+    {
+        if (! in_array($slot, ['cpu', 'motherboard'], true)) {
+            return;
+        }
+        $buildPlatform = (string) ($build->platform ?? '');
+        $allowedPlatforms = $this->allowedBuildPlatformSlugs();
+        if ($buildPlatform === '' || !in_array($buildPlatform, $allowedPlatforms, true)) {
+            $names = $this->platformNamesList();
+            throw ValidationException::withMessages([
+                'platform' => $names ? ('اختار منصة التجميعة الأول: '.$names.'.') : 'اختار منصة التجميعة الأول.',
+            ]);
+        }
+        $productPlatform = $product->platform ?: 'shared';
+        if ($productPlatform === 'shared') {
+            // Legacy/unset: derive from socket when possible.
+            $socket = (string) ($product->attributeMap()['socket'] ?? '');
+            $derived = Product::platformForSocket($socket);
+            if ($derived) $productPlatform = $derived;
+        }
+        if ($productPlatform !== $buildPlatform) {
+            $buildName = $this->platformDisplayName($buildPlatform);
+            $partName = $productPlatform === 'shared' ? 'منصة مختلفة' : $this->platformDisplayName($productPlatform);
+            $slotName = $slot === 'cpu' ? 'معالج' : 'مذربورد';
+            throw ValidationException::withMessages([
+                'product_id' => "التجميعة دي {$buildName}، مينفعش تحط عليها {$slotName} {$partName}. غيّر القطعة أو ابدأ تجميعة {$partName}.",
+            ]);
+        }
+        // Also validate socket belongs to platform mapping (defensive).
+        $socket = (string) ($product->attributeMap()['socket'] ?? '');
+        $socketPlatform = Product::platformForSocket($socket);
+        if ($socket !== '' && $socketPlatform && $socketPlatform !== $buildPlatform) {
+            $buildName = $this->platformDisplayName($buildPlatform);
+            throw ValidationException::withMessages([
+                'product_id' => "السوكت {$socket} مش تابع لمنصة {$buildName}.",
+            ]);
+        }
+    }
+
+    private function allowedBuildPlatformSlugs(): array
+    {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('platforms')) {
+                $slugs = \App\Models\Platform::activeSlugs();
+                if ($slugs) return $slugs;
+            }
+        } catch (\Throwable $e) {
+            // fallback below
+        }
+        return array_keys((array) config('platforms', []));
+    }
+
+    private function platformSockets(string $platform): array
+    {
+        $platform = strtolower(trim($platform));
+        if ($platform === '') return [];
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('platforms')) {
+                $row = \App\Models\Platform::where('slug', $platform)->active()->first();
+                if ($row) return $row->socketsList();
+            }
+        } catch (\Throwable $e) {
+            // fallback below
+        }
+        return array_map('strtoupper', (array) config('platforms.'.$platform, []));
+    }
+
+    private function platformDisplayName(string $slug): string
+    {
+        $slug = strtolower(trim($slug));
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('platforms')) {
+                $name = \App\Models\Platform::where('slug', $slug)->value('name');
+                if ($name) return (string) $name;
+            }
+        } catch (\Throwable $e) {
+            // fallback
+        }
+        return strtoupper($slug);
+    }
+
+    private function platformNamesList(): string
+    {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('platforms')) {
+                $names = \App\Models\Platform::active()->orderBy('sort_order')->orderBy('id')->pluck('name')->all();
+                if ($names) return implode(' أو ', $names);
+            }
+        } catch (\Throwable $e) {
+            // fallback
+        }
+        $names = array_keys((array) config('platforms', []));
+        return $names ? implode(' / ', array_map('strtoupper', $names)) : '';
+    }
+
     public function setItem(Build $build, string $slot, int $productId, int $quantity = 1): BuildItem
     {
         $slotCfg = $this->slotConfig($slot);
@@ -65,6 +160,8 @@ class BuildService
         if ($expectedCategory && $product->mainCategory?->slug !== $expectedCategory) {
             throw ValidationException::withMessages(['product_id' => 'القطعة «'.$product->name.'» لا تنتمي إلى قسم '.$slotCfg['label_ar'].'.']);
         }
+
+        $this->assertPlatformAllowed($build, $slot, $product);
 
         $quantity = $slotCfg['qty_editable'] ? max(1, min(99, $quantity)) : 1;
         $price = $this->itemPricePiasters($product);
@@ -176,6 +273,11 @@ class BuildService
     public function publish(Build $build): Build
     {
         $build->load(['items.product.attributeValues.attribute']);
+        if (! in_array($build->platform, ['amd','intel'], true)) {
+            throw ValidationException::withMessages([
+                'platform' => 'اختار منصة التجميعة (AMD Ryzen أو Intel) قبل النشر.',
+            ]);
+        }
         $missing = $this->missingRequiredSlots($build);
         if ($missing) {
             throw ValidationException::withMessages([
@@ -288,13 +390,30 @@ class BuildService
     /**
      * Live preview for the custom builder. Totals are always computed on the server.
      */
-    public function preview(array $selection): array
+    public function preview(array $selection, ?string $platform = null): array
     {
         $resolved = $this->resolveSelection($selection, true);
-        return $this->computePreview($resolved);
+        $this->assertSelectionPlatform($resolved, $platform);
+        return $this->computePreview($resolved, $platform);
     }
 
-    public function computePreview(array $resolved): array
+    public function assertSelectionPlatform(array $resolved, ?string $platform): void
+    {
+        if (! in_array($platform, ['amd','intel'], true)) {
+            // if selection includes cpu/mb, require platform
+            if (isset($resolved['cpu']) || isset($resolved['motherboard'])) {
+                throw ValidationException::withMessages(['platform' => 'اختار منصة التجميعة (AMD Ryzen أو Intel) الأول.']);
+            }
+            return;
+        }
+        foreach (['cpu','motherboard'] as $slot) {
+            if (! isset($resolved[$slot])) continue;
+            $tmp = new \App\Models\Build(['platform' => $platform]);
+            $this->assertPlatformAllowed($tmp, $slot, $resolved[$slot]['product']);
+        }
+    }
+
+    public function computePreview(array $resolved, ?string $platform = null): array
     {
         $items = [];
         $subtotal = 0;
@@ -344,7 +463,7 @@ class BuildService
         $assembly = Money::toPiasters(Setting::get('assembly_fee_default', '0'));
         $total = max(0, $subtotal + $assembly);
         $saving = max(0, $individual - $subtotal);
-        $issues = $this->compat->evaluateProducts($resolved);
+        $issues = $this->compat->evaluateProducts($resolved, $platform);
         $missing = [];
         foreach (config('shop.slots', []) as $slotCfg) {
             if (! empty($slotCfg['required']) && ! isset($resolved[$slotCfg['key']])) {
@@ -356,6 +475,7 @@ class BuildService
         return [
             'items' => $items,
             'count' => $count,
+            'platform' => $platform,
             'parts_subtotal_egp' => Money::fromPiasters($subtotal),
             'assembly_fee_egp' => Money::fromPiasters($assembly),
             'discount_egp' => '0.00',
@@ -366,7 +486,7 @@ class BuildService
             'hard_issues' => $hard,
             'soft_issues' => $this->compat->softIssues($issues),
             'missing_required_slots' => $missing,
-            'can_add_to_cart' => count($items) > 0 && count($hard) === 0 && $stockProblem === null,
+            'can_add_to_cart' => count($items) > 0 && count($hard) === 0 && $stockProblem === null && (count($items) === 0 || in_array($platform, ['amd','intel'], true)),
             'stock_problem' => $stockProblem,
         ];
     }
@@ -379,12 +499,17 @@ class BuildService
     public function createCustomBuild(array $data, ?int $userId = null): Build
     {
         $selection = $data['items'] ?? [];
+        $platform = isset($data['platform']) && in_array($data['platform'], ['amd','intel'], true) ? $data['platform'] : null;
         $resolved = $this->resolveSelection($selection, true);
         if (count($resolved) === 0) {
             throw ValidationException::withMessages(['items' => 'اختار قطعة واحدة على الأقل قبل المتابعة.']);
         }
+        if (! $platform) {
+            throw ValidationException::withMessages(['platform' => 'اختار منصة التجميعة (AMD Ryzen أو Intel) الأول.']);
+        }
+        $this->assertSelectionPlatform($resolved, $platform);
 
-        $preview = $this->computePreview($resolved);
+        $preview = $this->computePreview($resolved, $platform);
         if (count($preview['hard_issues']) > 0) {
             $messages = array_column($preview['hard_issues'], 'message_ar');
             throw ValidationException::withMessages(['items' => implode(' — ', $messages)]);
@@ -395,11 +520,12 @@ class BuildService
 
         $action = $data['action'] ?? 'save';
 
-        return DB::transaction(function () use ($resolved, $preview, $data, $userId, $action) {
+        return DB::transaction(function () use ($resolved, $preview, $data, $userId, $action, $platform) {
             $build = Build::create([
                 'name' => 'تجميعة مخصصة',
                 'slug' => null,
                 'description' => null,
+                'platform' => $platform,
                 'use_case' => 'other',
                 'status' => 'custom',
                 'assembly_fee_egp' => $preview['assembly_fee_egp'],
@@ -460,7 +586,7 @@ class BuildService
     /**
      * Product ids in a slot category that fit with the already selected parts.
      */
-    public function compatibleCandidates(string $slot, array $selection, string $search = '', ?int $brandId = null, string $sort = 'name'): array
+    public function compatibleCandidates(string $slot, array $selection, string $search = '', ?int $brandId = null, string $sort = 'name', ?string $platform = null): array
     {
         $slotCfg = $this->slotConfig($slot);
         if (! $slotCfg) {
@@ -495,6 +621,21 @@ class BuildService
             ->where('main_category_id', $categoryId)
             ->where('stock_quantity', '>', 0)
             ->with(['brand', 'mainCategory', 'images', 'attributeValues.attribute']);
+
+        $platform = is_string($platform) ? strtolower(trim($platform)) : null;
+        $allowedPlatforms = $this->allowedBuildPlatformSlugs();
+        if (in_array($slot, ['cpu', 'motherboard'], true) && $platform && in_array($platform, $allowedPlatforms, true)) {
+            $query->where(function ($q) use ($platform) {
+                $q->where('platform', $platform)->orWhere('platform', 'shared');
+            });
+            $allowedSockets = $this->platformSockets($platform);
+            if ($allowedSockets) {
+                $query->whereHas('attributeValues', function ($q) use ($allowedSockets) {
+                    $q->whereHas('attribute', fn ($a) => $a->where('key', 'socket'))
+                      ->whereIn(\Illuminate\Support\Facades\DB::raw('UPPER(value_text)'), $allowedSockets);
+                });
+            }
+        }
 
         if ($brandId) {
             $query->where('brand_id', $brandId);

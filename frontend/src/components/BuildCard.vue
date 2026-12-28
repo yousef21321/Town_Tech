@@ -11,7 +11,10 @@
     </RouterLink>
     <div class="card__body stack stack--sm">
       <div class="row row--between">
-        <span class="badge">{{ useCaseLabel }}</span>
+        <div class="row" style="gap:6px">
+          <span v-if="build.platform" class="badge badge--accent">{{ build.platform === 'amd' ? 'Ryzen' : 'Intel' }}</span>
+          <span class="badge">{{ useCaseLabel }}</span>
+        </div>
         <span class="text-xs muted">{{ t('builds.partsCount', { count: build.parts_count ?? 0 }) }}</span>
       </div>
       <h3 class="h4"><RouterLink :to="`/builds/${build.slug}`">{{ build.name }}</RouterLink></h3>

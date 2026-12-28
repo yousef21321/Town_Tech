@@ -49,11 +49,17 @@ export function hasKey(key) {
 /** Pick the localized field of a bilingual API object: localizedField(category, 'name'). */
 export function localized(obj, field = 'name') {
   if (!obj) return ''
+  const enValue = obj[`${field}_en`]
+  const arValue = obj[`${field}_ar`]
+  const baseValue = obj[field]
   if (locale.value === 'en') {
-    const enValue = obj[`${field}_en`]
     if (enValue !== null && enValue !== undefined && String(enValue).trim() !== '') return enValue
+    if (baseValue !== null && baseValue !== undefined && String(baseValue).trim() !== '') return baseValue
+    return arValue ?? ''
   }
-  return obj[field] ?? ''
+  if (arValue !== null && arValue !== undefined && String(arValue).trim() !== '') return arValue
+  if (baseValue !== null && baseValue !== undefined && String(baseValue).trim() !== '') return baseValue
+  return enValue ?? ''
 }
 
 export function useI18n() {

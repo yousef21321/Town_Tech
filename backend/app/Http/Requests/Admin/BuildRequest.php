@@ -21,6 +21,7 @@ class BuildRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', Rule::unique('builds', 'slug')->ignore($this->id())],
             'description' => ['nullable', 'string'],
+            'platform' => ['required', Rule::in(['amd', 'intel'])],
             'use_case' => ['required', Rule::in(['gaming', 'office', 'design', 'streaming', 'other'])],
             'assembly_fee_egp' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'discount_egp' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
@@ -33,6 +34,8 @@ class BuildRequest extends FormRequest
     {
         return [
             'name.required' => 'اكتب اسم التجميعة.',
+            'platform.required' => 'اختار منصة التجميعة: AMD (Ryzen) أو Intel.',
+            'platform.in' => 'منصة التجميعة لازم تكون AMD (Ryzen) أو Intel.',
             'use_case.required' => 'اختر استخدام التجميعة.',
             'use_case.in' => 'استخدام التجميعة غير صحيح.',
             'slug.unique' => 'الرابط المختصر مستخدم لتجميعة أخرى.',

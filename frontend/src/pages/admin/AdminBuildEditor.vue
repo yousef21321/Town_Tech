@@ -58,6 +58,17 @@
               <span v-if="errors.slug" class="help help--error">{{ errors.slug }}</span>
             </div>
             <div class="field">
+              <label class="label" for="b-platform">المنصة <span class="text-danger">*</span></label>
+              <select id="b-platform" v-model="form.platform" class="select" :class="{ 'input--error': errors.platform }" @change="onPlatformChange">
+                <option value="">اختار المنصة</option>
+                <option value="amd">AMD (Ryzen)</option>
+                <option value="intel">Intel</option>
+              </select>
+              <span class="help">اختارها الأول. المعالج والمذربورد بس هيتقفلوا على المنصة.</span>
+              <span v-if="errors.platform" class="help help--error">{{ errors.platform }}</span>
+            </div>
+
+            <div class="field">
               <label class="label" for="b-use">{{ t('admin.useCase') }} <span class="text-danger">*</span></label>
               <select id="b-use" v-model="form.use_case" class="select" :class="{ 'input--error': errors.use_case }">
                 <option v-for="u in useCaseOptions" :key="u.value" :value="u.value">{{ u.label }}</option>
@@ -329,6 +340,8 @@
       :selection="selection"
       :current="picker.current"
       mode="admin"
+      :platform="form.platform"
+      :build-id="buildId"
       @close="picker.open = false"
       @choose="choosePart"
       @remove="removeFromPicker"
@@ -372,7 +385,7 @@ const picker = reactive({ open: false, slot: '', label: '', current: null })
 const isNew = computed(() => !route.params.id)
 
 const form = reactive({
-  name: '', slug: '', description: '', use_case: 'gaming',
+  name: '', slug: '', description: '', platform: '', use_case: 'gaming',
   assembly_fee_egp: '0', discount_egp: '0', is_featured: false, sort_order: '0',
 })
 
@@ -411,6 +424,7 @@ const isDirty = computed(() => {
 function snapshot() {
   return {
     name: form.name, slug: form.slug, description: form.description,
+    platform: form.platform,
     use_case: form.use_case, assembly_fee_egp: String(form.assembly_fee_egp),
     discount_egp: String(form.discount_egp), is_featured: !!form.is_featured,
     sort_order: String(form.sort_order),
@@ -433,6 +447,7 @@ function fillForm(data) {
     name: data.name || '',
     slug: data.slug || '',
     description: data.description || '',
+    platform: data.platform || '',
     use_case: data.use_case || 'gaming',
     assembly_fee_egp: String(Number(data.assembly_fee_egp ?? 0)),
     discount_egp: String(Number(data.discount_egp ?? 0)),
@@ -448,10 +463,26 @@ function clearErrors() {
 }
 
 function openPicker(slot) {
+  if (['cpu','motherboard'].includes(slot.key) && !form.platform) {
+    toastError('اختار منصة التجميعة الأول.')
+    return
+  }
   picker.slot = slot.key
   picker.label = slotLabel(slot)
   picker.current = itemMap.value[slot.key]?.product_id || null
   picker.open = true
+}
+
+const prevPlatform = ref(form.platform)
+function onPlatformChange() {
+  if (!detail.value) { prevPlatform.value = form.platform; return }
+  const hadLocked = !!(itemMap.value.cpu || itemMap.value.motherboard)
+  const old = detail.value.platform || prevPlatform.value
+  if (hadLocked && old && form.platform && old !== form.platform) {
+    const ok = window.confirm('لو غيّرت المنصة، المعالج والمذربورد هيتشالوا. تحب تكمل؟')
+    if (!ok) { form.platform = old; return }
+  }
+  prevPlatform.value = form.platform
 }
 
 async function choosePart(product) {
@@ -513,6 +544,8 @@ async function saveBasics() {
       name: form.name,
       slug: form.slug || null,
       description: form.description || null,
+      platform: form.platform || null,
+      confirm_platform_change: true,
       use_case: form.use_case,
       assembly_fee_egp: form.assembly_fee_egp === '' ? 0 : form.assembly_fee_egp,
       discount_egp: form.discount_egp === '' ? 0 : form.discount_egp,
@@ -525,6 +558,7 @@ async function saveBasics() {
       await router.replace(`/admin/builds/${data.id}/edit`)
       detail.value = data
       fillForm(data)
+      prevPlatform.value = data.platform || ''
     } else {
       const { data } = await api.put(`/api/admin/builds/${detail.value.id}`, body)
       detail.value = data
@@ -599,7 +633,7 @@ async function init() {
     config.value = cfgRes.data || { slots: [], use_cases: [] }
     if (isNew.value) {
       Object.assign(form, {
-        name: '', slug: '', description: '', use_case: 'gaming',
+        name: '', slug: '', description: '', platform: '', use_case: 'gaming',
         assembly_fee_egp: String(Number(settings.assembly_fee_default_value || 300)),
         discount_egp: '0', is_featured: false, sort_order: '0',
       })

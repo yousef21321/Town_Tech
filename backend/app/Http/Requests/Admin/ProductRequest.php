@@ -19,12 +19,18 @@ class ProductRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
+        $merge = [
             'status' => $this->input('status', 'draft'),
             'is_active' => $this->has('is_active') ? $this->boolean('is_active') : true,
             'stock_quantity' => $this->input('stock_quantity', 0),
             'low_stock_alert' => $this->has('low_stock_alert') ? $this->input('low_stock_alert') : 3,
-        ]);
+        ];
+        $categoryId = (int) $this->input('main_category_id');
+        $slug = $categoryId ? (string) \App\Models\MainCategory::whereKey($categoryId)->value('slug') : '';
+        if (!in_array($slug, ['processors', 'motherboards'], true)) {
+            $merge['platform'] = 'shared';
+        }
+        $this->merge($merge);
     }
 
     public function rules(): array
@@ -39,6 +45,7 @@ class ProductRequest extends FormRequest
             'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
             'main_category_id' => ['required', 'integer', 'exists:main_categories,id'],
             'product_type_id' => ['nullable', 'integer', 'exists:product_types,id'],
+            'platform' => ['required', Rule::in(['amd', 'intel', 'shared'])],
             'price_egp' => ['required', 'numeric', 'min:0', 'max:99999999'],
             'build_price_egp' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'price_usd' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
@@ -92,6 +99,32 @@ class ProductRequest extends FormRequest
                         $validator->errors()->add('product_type_id', 'النوع الفرعي المختار لا يتبع القسم المختار.');
                     }
                 }
+
+                $slug = (string) $category->slug;
+                $platform = (string) $this->input('platform', 'shared');
+                $locked = in_array($slug, ['processors', 'motherboards'], true);
+                if ($locked) {
+                    if (!in_array($platform, ['amd', 'intel'], true)) {
+                        $validator->errors()->add('platform', 'اختار منصة المعالج/المذربورد: AMD (Ryzen) أو Intel.');
+                    }
+                    $socket = $attrs['socket'] ?? null;
+                    $socket = is_string($socket) ? trim($socket) : (is_numeric($socket) ? (string) $socket : '');
+                    if ($socket !== '') {
+                        $socketPlatform = \App\Models\Product::platformForSocket($socket);
+                        if ($socketPlatform && $socketPlatform !== $platform) {
+                            $name = $platform === 'amd' ? 'AMD (Ryzen)' : 'Intel';
+                            $socketName = $socketPlatform === 'amd' ? 'AMD (Ryzen)' : 'Intel';
+                            $validator->errors()->add('platform', "المنصة {$name} مش متوافقة مع السوكت {$socket} (السوكت ده تابع لـ {$socketName}).");
+                            $validator->errors()->add('attributes.socket', "السوكت {$socket} لا يتوافق مع منصة {$name}.");
+                        } elseif (! $socketPlatform) {
+                            $validator->errors()->add('attributes.socket', "السوكت {$socket} غير معروف لمنصة AMD أو Intel.");
+                        }
+                    }
+                } else {
+                    if ($platform !== 'shared') {
+                        $validator->errors()->add('platform', 'المنصة تتحدد فقط للمعالجات والمذربوردات.');
+                    }
+                }
             },
         ];
     }
@@ -103,6 +136,8 @@ class ProductRequest extends FormRequest
             'main_category_id.required' => 'اختر القسم الرئيسي.',
             'name.required' => 'اكتب اسم المنتج.',
             'slug.unique' => 'الرابط المختصر مستخدم لمنتج آخر.',
+            'platform.required' => 'اختار المنصة.',
+            'platform.in' => 'المنصة غير صحيحة.',
             'variants.*.name.required' => 'اكتب اسم الاختيار (مثل اللون أو السعة).',
         ];
     }
