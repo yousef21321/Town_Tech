@@ -1997,3 +1997,73 @@ button.build-row--empty:hover { border-color: var(--accent-line); background: va
 .drawer__filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2); }
 .drawer__filters .search { min-inline-size: 0; }
 .choose-grid { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+/* ══════════════════════════════════════════════════════════════════
+   16.  PROJECT INTEGRATION HELPERS (Town Tech)
+   Small additive helpers for admin/store screens. Uses only theme
+   tokens and logical properties. No !important, no directional
+   physical margin/padding/position properties, no raw hex.
+   ══════════════════════════════════════════════════════════════════ */
+.brands-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+}
+.admin-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
+  align-items: start;
+}
+.admin-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+}
+.admin-filters .search { flex: 1 1 220px; min-inline-size: 0; }
+.admin-filters .select,
+.admin-filters .input { inline-size: auto; min-inline-size: min(100%, 180px); }
+.site-header .header-search { inline-size: 200px; flex: 0 1 200px; }
+.input--sm {
+  min-block-size: 36px;
+  padding-block: var(--s-2);
+  padding-inline: var(--s-3);
+  font-size: var(--fs-12);
+}
+.thumb img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  display: block;
+}
+.image-upload-preview {
+  inline-size: 100%;
+  max-inline-size: 220px;
+  block-size: 120px;
+}
+.image-upload-preview--tall {
+  max-inline-size: 160px;
+  block-size: 180px;
+}
+.stat-card {
+  text-align: start;
+  cursor: pointer;
+  inline-size: 100%;
+  font: inherit;
+  color: inherit;
+}
+.stat-card:hover { border-color: var(--accent-line); }
+.no-print {}
+.print-area {}
+@media (max-width: 1100px) {
+  .site-header .header-search { display: none; }
+}
+@media (max-width: 900px) {
+  .admin-grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .admin-user-name { display: none; }
+}
+@media print {
+  .no-print { display: none; }
+  .print-area { inline-size: 100%; }
+}

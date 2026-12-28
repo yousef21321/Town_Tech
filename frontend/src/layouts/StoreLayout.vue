@@ -135,8 +135,8 @@ import {
   settings, publicCategories, storeName, whatsappUrl, digitsPhone,
   loadSettings, loadPublicCategories,
 } from '@/stores/settings'
-import { initAuth, isLoggedIn, clearAuth, refreshMe } from '@/stores/auth'
-import { cart, refreshCart, setCart, cartLoaded } from '@/stores/cart'
+import { initAuth, isLoggedIn, clearAuth } from '@/stores/auth'
+import { cart, refreshCart, cartLoaded } from '@/stores/cart'
 import Icon from '@/components/Icon.vue'
 
 const route = useRoute()
