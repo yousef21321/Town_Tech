@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Order extends Model
+{
+    protected $fillable = [
+        'order_number', 'user_id', 'customer_name', 'phone', 'email', 'governorate',
+        'address', 'notes', 'subtotal_egp', 'shipping_egp', 'total_egp', 'status',
+        'payment_method', 'payment_status', 'shipping_pending', 'cancelled_reason', 'access_token',
+    ];
+
+    protected $hidden = ['access_token'];
+
+    protected function casts(): array
+    {
+        return [
+            'subtotal_egp' => 'decimal:2',
+            'shipping_egp' => 'decimal:2',
+            'total_egp' => 'decimal:2',
+            'shipping_pending' => 'boolean',
+        ];
+    }
+
+    public function items()
+    {
+        return $this->hasMany(OrderItem::class)->orderBy('id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+}

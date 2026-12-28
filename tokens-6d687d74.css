@@ -1,0 +1,128 @@
+/* ============================================================
+   Sahl Space - design tokens
+   Recovered from the CSS the old build was serving.
+   Source: sahl-space.com /assets/index-KTQuy-A2.css
+   (Internet Archive capture 2026-11-29 15:03:44 UTC, 65,659 bytes)
+   Theme: CoreUI (Bootstrap 5 lineage) with a custom orange primary.
+   ============================================================ */
+
+/* ---------- Light theme (the site's default) ---------- */
+:root, [data-coreui-theme="light"] {
+  /* brand + semantic */
+  --cui-primary:            #E88900;   /* brand orange - buttons, links, focus */
+  --cui-primary-rgb:        232, 137, 0;
+  --cui-primary-contrast:   #080A0C;   /* text on orange */
+  --cui-secondary:          #6B7785;
+  --cui-success:            #1B9E3E;
+  --cui-info:               #52525B;
+  --cui-warning:            #F9B115;
+  --cui-danger:             #E55353;
+  --cui-light:              #F3F4F7;
+  --cui-dark:               #212631;
+
+  /* surfaces + text */
+  --cui-body-bg:            #FFFFFF;   /* page background */
+  --cui-body-color:         #252B36F2; /* body text, 95% ink */
+  --cui-emphasis-color:     #080A0C;   /* headings, strong text */
+  --cui-secondary-color:    #252B36AE; /* muted text, 68% */
+  --cui-tertiary-bg:        #F3F4F7;   /* quiet surface / hover fill */
+  --cui-border-color:       #DBDFE6;
+  --cui-border-color-translucent: #3148702D;
+  --cui-border-width:       1px;
+
+  /* neutrals */
+  --cui-gray-100: #F3F4F7;  --cui-gray-200: #E7EAEE;  --cui-gray-300: #DBDFE6;
+  --cui-gray-400: #CFD4DE;  --cui-gray-500: #AAB3C5;  --cui-gray-600: #6D7D9C;
+  --cui-gray-700: #4A566D;  --cui-gray-800: #323A49;  --cui-gray-900: #212631;
+  --cui-black: #080A0C;     --cui-white: #FFFFFF;
+
+  /* links */
+  --cui-link-color:         #E88900;
+
+  /* radii */
+  --cui-border-radius-sm:  .25rem;   /* 4px  */
+  --cui-border-radius:     .375rem;  /* 6px  */
+  --cui-border-radius-lg:  .5rem;    /* 8px  */
+  --cui-border-radius-xl:  1rem;     /* 16px */
+  --cui-border-radius-xxl: 2rem;     /* 32px */
+  --cui-border-radius-pill: 50rem;
+
+  /* type */
+  --cui-font-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --cui-body-font-family: var(--cui-font-sans-serif);
+  --cui-body-font-size:   1rem;
+  --cui-body-font-weight: 400;
+  --cui-body-line-height: 1.5;
+  --cui-heading-color:    inherit;
+}
+
+/* ---------- Dark theme (auto: follows the OS setting) ---------- */
+[data-coreui-theme="dark"] {
+  --cui-primary:            #DC870C;
+  --cui-primary-rgb:        220.4, 134.9, 11.6;
+  --cui-body-bg:            #212631;
+  --cui-body-color:         #FFFFFFDE;
+  --cui-emphasis-color:     #FFFFFF;
+  --cui-secondary-color:    #FFFFFF99;
+  --cui-tertiary-bg:        #2A303D;
+  --cui-border-color:       #323A49;
+  --cui-border-color-translucent: #8298BA2D;
+  --cui-link-color:         #DC870C;
+  --cui-dark:               #212631;
+  --cui-light:              #F3F4F7;
+}
+
+/* ---------- Button primitives (exact, light theme) ---------- */
+.btn {
+  --cui-btn-padding-y: .375rem;      /* 6px  */
+  --cui-btn-padding-x: .75rem;       /* 12px */
+  --cui-btn-font-size: 1rem;
+  --cui-btn-font-weight: 400;
+  --cui-btn-line-height: 1.5;
+  --cui-btn-border-radius: var(--cui-border-radius); /* 6px */
+  --cui-btn-box-shadow: inset 0 1px 0 #FFFFFF26, 0 1px 1px #080A0C13;
+  --cui-btn-disabled-opacity: .65;
+  --cui-btn-focus-box-shadow: 0 0 0 .25rem rgba(var(--cui-btn-focus-shadow-rgb), .5);
+  transition: color .15s ease-in-out, background-color .15s ease-in-out,
+              border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+}
+.btn-primary {
+  --cui-btn-color: #080A0C;  --cui-btn-bg: #E88900;  --cui-btn-border-color: #E88900;
+  --cui-btn-hover-color: #080A0C; --cui-btn-hover-bg: #EB9B26; --cui-btn-hover-border-color: #EA951A;
+  --cui-btn-active-color: #080A0C; --cui-btn-active-bg: #EDA133; --cui-btn-active-border-color: #EA951A;
+  --cui-btn-active-shadow: inset 0 3px 5px #080A0C20;
+  --cui-btn-focus-shadow-rgb: 198.4, 117.95, 1.8;
+}
+.btn-outline-primary {
+  --cui-btn-color: #E88900; --cui-btn-border-color: #E88900;
+  --cui-btn-hover-color: #080A0C; --cui-btn-hover-bg: #E88900; --cui-btn-hover-border-color: #E88900;
+  --cui-btn-focus-shadow-rgb: 232, 137, 0;
+}
+.btn-dark {
+  --cui-btn-color: #FFFFFF; --cui-btn-bg: #212631; --cui-btn-border-color: #212631;
+  --cui-btn-hover-bg: #424750; --cui-btn-hover-border-color: #373C46;
+  --cui-btn-active-bg: #4D515A;
+}
+.btn-light {
+  --cui-btn-color: #080A0C; --cui-btn-bg: #F3F4F7; --cui-btn-border-color: #F3F4F7;
+  --cui-btn-hover-bg: #CFCFD2; --cui-btn-hover-border-color: #C2C3C6;
+}
+
+/* ---------- Form control (exact) ---------- */
+.form-control {
+  padding: .375rem .75rem;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--cui-body-color);
+  background-color: var(--cui-body-bg);
+  border: 1px solid var(--cui-border-color);
+  border-radius: .375rem;
+  transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+}
+
+/* ---------- Layout ---------- */
+/* container max-widths: 540 / 720 / 960 / 1140 / 1320 px
+   gutter: 1.5rem (24px), 12-column grid */

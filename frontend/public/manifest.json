@@ -1,0 +1,15 @@
+{
+  "name": "Sahl Space",
+  "short_name": "Sahl Space",
+  "description": "Sahl Space storefront",
+  "theme_color": "#E88900",
+  "background_color": "#212631",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/logo.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

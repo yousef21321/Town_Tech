@@ -1,0 +1,80 @@
+name: town-tech
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: town_tech_backend
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+      - ./backend/docker/php-uploads.ini:/usr/local/etc/php/conf.d/php-uploads.ini
+      - ./docker/start.sh:/start.sh
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: /start.sh
+    environment:
+      - APP_NAME=Town Tech
+      - APP_URL=http://localhost:8000
+      - DB_CONNECTION=mysql
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_DATABASE=town_tech
+      - DB_USERNAME=town_tech
+      - DB_PASSWORD=town_secret
+      - PAYMOB_CALLBACK_URL=http://localhost:8000/api/paymob/callback
+      - PAYMOB_REDIRECT_URL=http://localhost:5173/order-confirmation
+
+  db:
+    image: mysql:8.0
+    container_name: town_tech_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: town_tech
+      MYSQL_USER: town_tech
+      MYSQL_PASSWORD: town_secret
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"
+    volumes:
+      - town_tech_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 30s
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: town_tech_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: db
+      PMA_ABSOLUTE_URI: http://localhost:8081/
+    ports:
+      - "8081:80"
+    depends_on:
+      - db
+
+  frontend:
+    image: node:22
+    container_name: town_tech_frontend
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    depends_on:
+      - app
+
+volumes:
+  town_tech_db_data:
