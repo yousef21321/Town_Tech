@@ -47,8 +47,8 @@ class BuildController extends Controller
             $query->where('use_case', $request->input('use_case'));
         }
         if ($request->filled('platform')) {
-            $platform = (string) $request->input('platform');
-            if (in_array($platform, ['amd','intel'], true)) {
+            $platform = strtolower(trim((string) $request->input('platform')));
+            if ($platform !== '') {
                 $query->where('platform', $platform);
             }
         }

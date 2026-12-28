@@ -65,10 +65,10 @@
               <label class="label" for="p-platform">المنصة <span class="text-danger">*</span></label>
               <select id="p-platform" v-model="form.platform" class="select" :class="{ 'input--error': errors.platform }">
                 <option value="">اختار المنصة</option>
-                <option value="amd">AMD (Ryzen)</option>
-                <option value="intel">Intel</option>
+                <option v-if="form.platform && form.platform !== 'shared' && !platforms.some(p => p.slug === form.platform)" :value="form.platform">{{ form.platform }}</option>
+                <option v-for="p in platforms" :key="p.slug" :value="p.slug">{{ p.name }}</option>
               </select>
-              <span class="help">للمعالجات والمذربوردات فقط: AM4/AM5 = AMD، LGA = Intel.</span>
+              <span class="help">للمعالجات والمذربوردات فقط: اختر المنصة المناسبة للسوكت.</span>
               <span v-if="errors.platform" class="help help--error">{{ errors.platform }}</span>
             </div>
             <div class="field">
@@ -336,6 +336,7 @@ const uploadError = ref('')
 const errors = reactive({})
 const categories = ref([])
 const brands = ref([])
+const platforms = ref([])
 const images = ref([])
 const variants = ref([])
 const attrValues = reactive({})
@@ -372,6 +373,14 @@ function onCategoryChange() {
   if (form.product_type_id && !typeOptions.value.some((tp) => String(tp.id) === String(form.product_type_id))) {
     form.product_type_id = ''
   }
+  // Keep platform consistent with category type.
+  const slug = selectedCategory.value?.slug
+  const platformCat = ['processors', 'motherboards'].includes(slug)
+  if (platformCat) {
+    if (!form.platform || form.platform === 'shared') form.platform = ''
+  } else {
+    form.platform = 'shared'
+  }
 }
 
 function fillForm(data) {
@@ -384,6 +393,7 @@ function fillForm(data) {
     brand_id: data.brand_id ? String(data.brand_id) : (data.brand?.id ? String(data.brand.id) : ''),
     main_category_id: data.main_category_id ? String(data.main_category_id) : (data.category?.id ? String(data.category.id) : ''),
     product_type_id: data.product_type_id ? String(data.product_type_id) : '',
+    platform: data.platform || 'shared',
     price_egp: data.price_egp != null ? String(Number(data.price_egp)) : '',
     build_price_egp: data.build_price_egp != null ? String(Number(data.build_price_egp)) : '',
     compare_at_price_egp: data.compare_at_price_egp != null ? String(Number(data.compare_at_price_egp)) : '',
@@ -566,12 +576,25 @@ async function save() {
   }
 }
 
+async function loadPlatforms() {
+  try {
+    const { data } = await api.get('/api/admin/platforms', { params: { active_only: 1 } })
+    platforms.value = Array.isArray(data?.data) ? data.data : (Array.isArray(data?.items) ? data.items : [])
+  } catch (_) {
+    platforms.value = [
+      { slug: 'amd', name: 'AMD (Ryzen)', name_en: 'AMD (Ryzen)' },
+      { slug: 'intel', name: 'Intel', name_en: 'Intel' },
+    ]
+  }
+}
+
 async function init() {
   loading.value = true
   try {
     const [catsRes, brandsRes] = await Promise.all([
       api.get('/api/admin/categories'),
       api.get('/api/admin/brands'),
+      loadPlatforms(),
     ])
     categories.value = Array.isArray(catsRes.data) ? catsRes.data : []
     brands.value = Array.isArray(brandsRes.data) ? brandsRes.data : []

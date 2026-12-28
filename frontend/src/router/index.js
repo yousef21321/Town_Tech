@@ -44,6 +44,7 @@ const routes = [
       { path: 'categories', name: 'admin-categories', component: () => import('@/pages/admin/AdminCategories.vue'), meta: { titleKey: 'admin.categories', requiresAdmin: true } },
       { path: 'brands', name: 'admin-brands', component: () => import('@/pages/admin/AdminBrands.vue'), meta: { titleKey: 'admin.brands', requiresAdmin: true } },
       { path: 'attributes', name: 'admin-attributes', component: () => import('@/pages/admin/AdminAttributes.vue'), meta: { titleKey: 'admin.attributes', requiresAdmin: true } },
+      { path: 'platforms', name: 'admin-platforms', component: () => import('@/pages/admin/AdminPlatforms.vue'), meta: { title: 'المنصات', requiresAdmin: true } },
       { path: 'builds', name: 'admin-builds', component: () => import('@/pages/admin/AdminBuilds.vue'), meta: { titleKey: 'admin.builds', requiresAdmin: true } },
       { path: 'builds/new', name: 'admin-build-new', component: () => import('@/pages/admin/AdminBuildEditor.vue'), meta: { titleKey: 'admin.newBuild', requiresAdmin: true } },
       { path: 'builds/:id/edit', name: 'admin-build-edit', component: () => import('@/pages/admin/AdminBuildEditor.vue'), meta: { titleKey: 'admin.editBuild', requiresAdmin: true } },

@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BuildController as AdminBuildController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\MainCategoryController as AdminMainCategoryController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\PlatformController as AdminPlatformController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\ShippingRateController as AdminShippingRateController;
@@ -121,6 +122,13 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::post('/attributes', [AdminAttributeController::class, 'store']);
     Route::put('/attributes/{attribute}', [AdminAttributeController::class, 'update']);
     Route::delete('/attributes/{attribute}', [AdminAttributeController::class, 'destroy']);
+
+    // Platforms
+    Route::get('/platforms', [AdminPlatformController::class, 'index']);
+    Route::post('/platforms', [AdminPlatformController::class, 'store']);
+    Route::get('/platforms/{platform}', [AdminPlatformController::class, 'show']);
+    Route::put('/platforms/{platform}', [AdminPlatformController::class, 'update']);
+    Route::delete('/platforms/{platform}', [AdminPlatformController::class, 'destroy']);
 
     // Builds (static paths before {build})
     Route::get('/builds', [AdminBuildController::class, 'index']);

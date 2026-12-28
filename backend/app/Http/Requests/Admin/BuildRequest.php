@@ -2,31 +2,58 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Platform;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class BuildRequest extends FormRequest
 {
     public function authorize(): bool { return true; }
 
-    private function id(): ?int
+    private function buildId(): ?int
     {
-        $m = $this->route('build');
-        return $m ? (is_object($m) ? $m->id : (int) $m) : null;
+        $b = $this->route('build');
+        return $b ? (is_object($b) ? $b->id : (int) $b) : null;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $p = $this->input('platform');
+        if (is_string($p)) {
+            $this->merge(['platform' => strtolower(trim($p))]);
+        }
+    }
+
+    private function allowedBuildPlatformSlugs(): array
+    {
+        $slugs = [];
+        try {
+            if (Schema::hasTable('platforms')) {
+                $slugs = Platform::activeSlugs();
+            }
+        } catch (\Throwable $e) {
+            $slugs = [];
+        }
+        if (!$slugs) $slugs = array_keys((array) config('platforms', []));
+        return array_values(array_filter(array_map(fn ($s) => strtolower(trim((string) $s)), $slugs)));
     }
 
     public function rules(): array
     {
+        $id = $this->buildId();
         return [
             'name' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', Rule::unique('builds', 'slug')->ignore($this->id())],
+            'slug' => ['nullable', 'string', 'max:255', Rule::unique('builds', 'slug')->ignore($id)],
             'description' => ['nullable', 'string'],
-            'platform' => ['required', Rule::in(['amd', 'intel'])],
-            'use_case' => ['required', Rule::in(['gaming', 'office', 'design', 'streaming', 'other'])],
-            'assembly_fee_egp' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'platform' => ['required', 'string', 'max:50', Rule::in($this->allowedBuildPlatformSlugs())],
+            'image' => ['nullable', 'file', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
+            'use_case' => ['required', Rule::in(['gaming', 'office', 'design', 'streaming', 'budget', 'other'])],
+            'status' => ['required', Rule::in(['draft', 'published'])],
+            'assembly_fee_egp' => ['required', 'numeric', 'min:0', 'max:99999999'],
             'discount_egp' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
-            'is_featured' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'is_featured' => ['boolean'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:1000000'],
         ];
     }
 
@@ -34,11 +61,11 @@ class BuildRequest extends FormRequest
     {
         return [
             'name.required' => 'اكتب اسم التجميعة.',
-            'platform.required' => 'اختار منصة التجميعة: AMD (Ryzen) أو Intel.',
-            'platform.in' => 'منصة التجميعة لازم تكون AMD (Ryzen) أو Intel.',
-            'use_case.required' => 'اختر استخدام التجميعة.',
-            'use_case.in' => 'استخدام التجميعة غير صحيح.',
+            'use_case.required' => 'اختار نوع الاستخدام.',
+            'assembly_fee_egp.required' => 'اكتب مصنعية التجميع (ممكن 0).',
             'slug.unique' => 'الرابط المختصر مستخدم لتجميعة أخرى.',
+            'platform.required' => 'اختار منصة التجميعة (AMD / Intel أو المنصات المتاحة).',
+            'platform.in' => 'منصة التجميعة غير مدعومة. اختار منصة من المنصات المتاحة.',
         ];
     }
 }

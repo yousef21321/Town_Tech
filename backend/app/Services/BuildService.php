@@ -273,9 +273,11 @@ class BuildService
     public function publish(Build $build): Build
     {
         $build->load(['items.product.attributeValues.attribute']);
-        if (! in_array($build->platform, ['amd','intel'], true)) {
+        $allowed = $this->allowedBuildPlatformSlugs();
+        if (! in_array((string) $build->platform, $allowed, true)) {
+            $names = $this->platformNamesList();
             throw ValidationException::withMessages([
-                'platform' => 'اختار منصة التجميعة (AMD Ryzen أو Intel) قبل النشر.',
+                'platform' => $names ? ('اختار منصة التجميعة ('.$names.') قبل النشر.') : 'اختار منصة التجميعة قبل النشر.',
             ]);
         }
         $missing = $this->missingRequiredSlots($build);
@@ -399,10 +401,13 @@ class BuildService
 
     public function assertSelectionPlatform(array $resolved, ?string $platform): void
     {
-        if (! in_array($platform, ['amd','intel'], true)) {
+        $platform = is_string($platform) ? strtolower(trim($platform)) : null;
+        $allowed = $this->allowedBuildPlatformSlugs();
+        if (! $platform || ! in_array($platform, $allowed, true)) {
             // if selection includes cpu/mb, require platform
             if (isset($resolved['cpu']) || isset($resolved['motherboard'])) {
-                throw ValidationException::withMessages(['platform' => 'اختار منصة التجميعة (AMD Ryzen أو Intel) الأول.']);
+                $names = $this->platformNamesList();
+                throw ValidationException::withMessages(['platform' => $names ? ('اختار منصة التجميعة ('.$names.') الأول.') : 'اختار منصة التجميعة الأول.']);
             }
             return;
         }
@@ -472,6 +477,9 @@ class BuildService
         }
         $hard = $this->compat->hardIssues($issues);
 
+        $allowedPlatforms = $this->allowedBuildPlatformSlugs();
+        $platformOk = $platform && in_array($platform, $allowedPlatforms, true);
+
         return [
             'items' => $items,
             'count' => $count,
@@ -486,7 +494,7 @@ class BuildService
             'hard_issues' => $hard,
             'soft_issues' => $this->compat->softIssues($issues),
             'missing_required_slots' => $missing,
-            'can_add_to_cart' => count($items) > 0 && count($hard) === 0 && $stockProblem === null && (count($items) === 0 || in_array($platform, ['amd','intel'], true)),
+            'can_add_to_cart' => count($items) > 0 && count($hard) === 0 && $stockProblem === null && $platformOk,
             'stock_problem' => $stockProblem,
         ];
     }
@@ -499,13 +507,18 @@ class BuildService
     public function createCustomBuild(array $data, ?int $userId = null): Build
     {
         $selection = $data['items'] ?? [];
-        $platform = isset($data['platform']) && in_array($data['platform'], ['amd','intel'], true) ? $data['platform'] : null;
+        $platform = isset($data['platform']) && is_string($data['platform']) ? strtolower(trim($data['platform'])) : null;
+        $allowed = $this->allowedBuildPlatformSlugs();
+        if (! $platform || ! in_array($platform, $allowed, true)) {
+            $platform = null;
+        }
         $resolved = $this->resolveSelection($selection, true);
         if (count($resolved) === 0) {
             throw ValidationException::withMessages(['items' => 'اختار قطعة واحدة على الأقل قبل المتابعة.']);
         }
         if (! $platform) {
-            throw ValidationException::withMessages(['platform' => 'اختار منصة التجميعة (AMD Ryzen أو Intel) الأول.']);
+            $names = $this->platformNamesList();
+            throw ValidationException::withMessages(['platform' => $names ? ('اختار منصة التجميعة ('.$names.') الأول.') : 'اختار منصة التجميعة الأول.']);
         }
         $this->assertSelectionPlatform($resolved, $platform);
 

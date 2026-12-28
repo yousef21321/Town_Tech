@@ -93,13 +93,27 @@ class BuildController extends Controller
                 'qty_editable' => (bool) $slot['qty_editable'],
             ];
         }
+        $platforms = [];
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('platforms')) {
+                $platforms = \App\Models\Platform::active()->orderBy('sort_order')->orderBy('id')->get()
+                    ->map(fn ($p) => ['value' => $p->slug, 'label_ar' => $p->name, 'label_en' => $p->name_en ?: $p->name])
+                    ->values()->all();
+            }
+        } catch (\Throwable $e) {
+            $platforms = [];
+        }
+        if (!$platforms) {
+            $platforms = [
+                ['value' => 'amd', 'label_ar' => 'Ryzen (AMD)', 'label_en' => 'Ryzen (AMD)'],
+                ['value' => 'intel', 'label_ar' => 'Intel', 'label_en' => 'Intel'],
+            ];
+        }
+
         return response()->json([
             'slots' => $slots,
             'assembly_fee_egp' => Money::decimal(Setting::get('assembly_fee_default', '0')),
-            'platforms' => [
-                ['value' => 'amd', 'label_ar' => 'Ryzen (AMD)', 'label_en' => 'Ryzen (AMD)'],
-                ['value' => 'intel', 'label_ar' => 'Intel', 'label_en' => 'Intel'],
-            ],
+            'platforms' => $platforms,
             'use_cases' => [
                 ['value' => 'gaming', 'label_ar' => 'ألعاب', 'label_en' => 'Gaming'],
                 ['value' => 'office', 'label_ar' => 'مكتبي', 'label_en' => 'Office'],

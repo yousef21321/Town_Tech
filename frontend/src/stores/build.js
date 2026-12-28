@@ -21,10 +21,16 @@ function loadSelection() {
   }
 }
 
+function normalizePlatform(value) {
+  const v = String(value || '').trim().toLowerCase()
+  if (!v) return ''
+  // allow simple slugs (amd, intel, future ones)
+  return /^[a-z0-9][a-z0-9_-]*$/.test(v) ? v : ''
+}
+
 function loadPlatform() {
   try {
-    const v = localStorage.getItem(PLATFORM_KEY)
-    return (v === 'amd' || v === 'intel') ? v : ''
+    return normalizePlatform(localStorage.getItem(PLATFORM_KEY))
   } catch (e) { return '' }
 }
 
@@ -124,7 +130,7 @@ export function clearSelection() {
 }
 
 export function setPlatform(value, { force = false } = {}) {
-  const next = (value === 'amd' || value === 'intel') ? value : ''
+  const next = normalizePlatform(value)
   const prev = buildPlatform.value
   if (next === prev) return { changed: false, cleared: false }
   const hasLocked = !!(selection.value.cpu || selection.value.motherboard)

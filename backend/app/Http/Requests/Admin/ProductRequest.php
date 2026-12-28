@@ -3,8 +3,10 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\MainCategory;
+use App\Models\Platform;
 use App\Models\ProductType;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class ProductRequest extends FormRequest
@@ -29,8 +31,46 @@ class ProductRequest extends FormRequest
         $slug = $categoryId ? (string) \App\Models\MainCategory::whereKey($categoryId)->value('slug') : '';
         if (!in_array($slug, ['processors', 'motherboards'], true)) {
             $merge['platform'] = 'shared';
+        } else {
+            // normalize
+            $p = $this->input('platform');
+            if (is_string($p)) $merge['platform'] = strtolower(trim($p));
         }
         $this->merge($merge);
+    }
+
+    private function allowedPlatformSlugs(): array
+    {
+        $slugs = [];
+        try {
+            if (Schema::hasTable('platforms')) {
+                $slugs = Platform::activeSlugs();
+            }
+        } catch (\Throwable $e) {
+            $slugs = [];
+        }
+        if (!$slugs) $slugs = array_keys((array) config('platforms', []));
+        $slugs = array_values(array_filter(array_map(fn ($s) => strtolower(trim((string) $s)), $slugs)));
+        return array_values(array_unique(array_merge(['shared'], $slugs)));
+    }
+
+    private function allowedBuildPlatformSlugs(): array
+    {
+        return array_values(array_filter($this->allowedPlatformSlugs(), fn ($s) => $s !== 'shared'));
+    }
+
+    private function platformName(string $slug): string
+    {
+        $slug = strtolower(trim($slug));
+        try {
+            if (Schema::hasTable('platforms')) {
+                $name = Platform::where('slug', $slug)->value('name');
+                if ($name) return (string) $name;
+            }
+        } catch (\Throwable $e) {
+            // ignore
+        }
+        return strtoupper($slug);
     }
 
     public function rules(): array
@@ -45,7 +85,7 @@ class ProductRequest extends FormRequest
             'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
             'main_category_id' => ['required', 'integer', 'exists:main_categories,id'],
             'product_type_id' => ['nullable', 'integer', 'exists:product_types,id'],
-            'platform' => ['required', Rule::in(['amd', 'intel', 'shared'])],
+            'platform' => ['required', 'string', 'max:50', Rule::in($this->allowedPlatformSlugs())],
             'price_egp' => ['required', 'numeric', 'min:0', 'max:99999999'],
             'build_price_egp' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'price_usd' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
@@ -101,23 +141,27 @@ class ProductRequest extends FormRequest
                 }
 
                 $slug = (string) $category->slug;
-                $platform = (string) $this->input('platform', 'shared');
+                $platform = strtolower(trim((string) $this->input('platform', 'shared')));
                 $locked = in_array($slug, ['processors', 'motherboards'], true);
+                $buildPlatforms = $this->allowedBuildPlatformSlugs();
+
                 if ($locked) {
-                    if (!in_array($platform, ['amd', 'intel'], true)) {
-                        $validator->errors()->add('platform', 'اختار منصة المعالج/المذربورد: AMD (Ryzen) أو Intel.');
+                    if (!in_array($platform, $buildPlatforms, true)) {
+                        $names = implode(' أو ', array_map(fn ($s) => $this->platformName($s), $buildPlatforms));
+                        $validator->errors()->add('platform', $names ? "اختار منصة المعالج/المذربورد: {$names}." : 'اختار منصة المعالج/المذربورد.');
                     }
                     $socket = $attrs['socket'] ?? null;
                     $socket = is_string($socket) ? trim($socket) : (is_numeric($socket) ? (string) $socket : '');
                     if ($socket !== '') {
                         $socketPlatform = \App\Models\Product::platformForSocket($socket);
                         if ($socketPlatform && $socketPlatform !== $platform) {
-                            $name = $platform === 'amd' ? 'AMD (Ryzen)' : 'Intel';
-                            $socketName = $socketPlatform === 'amd' ? 'AMD (Ryzen)' : 'Intel';
+                            $name = $this->platformName($platform);
+                            $socketName = $this->platformName($socketPlatform);
                             $validator->errors()->add('platform', "المنصة {$name} مش متوافقة مع السوكت {$socket} (السوكت ده تابع لـ {$socketName}).");
                             $validator->errors()->add('attributes.socket', "السوكت {$socket} لا يتوافق مع منصة {$name}.");
-                        } elseif (! $socketPlatform) {
-                            $validator->errors()->add('attributes.socket', "السوكت {$socket} غير معروف لمنصة AMD أو Intel.");
+                        } elseif (! $socketPlatform && $buildPlatforms) {
+                            $names = implode(' أو ', array_map(fn ($s) => $this->platformName($s), $buildPlatforms));
+                            $validator->errors()->add('attributes.socket', "السوكت {$socket} غير معروف للمنصات المتاحة ({$names}).");
                         }
                     }
                 } else {

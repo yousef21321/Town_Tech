@@ -31,11 +31,17 @@
             <div class="card__body stack">
               <div>
                 <h2 class="h3 mb-0">اختار المنصة الأول</h2>
-                <p class="muted mt-4 mb-0">التجميعة يا Ryzen (AMD) يا Intel. الاختيار ده بيحدد المعالج والمذربورد بس، وباقي القطع متاحة للاتنين.</p>
+                <p class="muted mt-4 mb-0">اختار منصة التجميعة الأول. الاختيار ده بيحدد المعالج والمذربورد المتوافقين، وباقي القطع متاحة حسب التوافق.</p>
               </div>
               <div class="row" style="gap:12px; flex-wrap:wrap">
-                <button type="button" class="btn btn--primary btn--lg" @click="choosePlatform('amd')">Ryzen (AMD)</button>
-                <button type="button" class="btn btn--outline btn--lg" @click="choosePlatform('intel')">Intel</button>
+                <button
+                  v-for="(p, idx) in (buildConfig.platforms || [])"
+                  :key="p.value"
+                  type="button"
+                  class="btn btn--lg"
+                  :class="idx === 0 ? 'btn--primary' : 'btn--outline'"
+                  @click="choosePlatform(p.value)"
+                >{{ p.label_ar || p.label_en || p.value }}</button>
               </div>
             </div>
           </section>
@@ -46,8 +52,8 @@
                 <h2 class="build__title">{{ t('build.summaryTitle') }}</h2>
                 <span class="build__meta">{{ t('builds.partsCount', { count: itemsInPreview }) }}</span>
               </div>
-              <div class="row" style="gap:8px">
-                <span class="chip chip--active">المنصة: {{ buildPlatform === 'amd' ? 'Ryzen (AMD)' : 'Intel' }}</span>
+              <div class="row" style="gap:8px; flex-wrap:wrap">
+                <span class="chip chip--active">المنصة: {{ platformLabel(buildPlatform) }}</span>
                 <button type="button" class="btn btn--ghost btn--sm" @click="askChangePlatform">غيّر المنصة</button>
                 <span v-if="previewLoading" class="text-xs muted">{{ t('common.loading') }}</span>
               </div>
@@ -302,16 +308,32 @@ function slotIcon(key) {
   return SLOT_ICONS[key] || 'box'
 }
 
+function platformLabel(value) {
+  const p = (buildConfig.value.platforms || []).find((x) => x.value === value)
+  return p ? (p.label_ar || p.label_en || p.value) : (value || '')
+}
+
+function nextPlatformValue() {
+  const list = (buildConfig.value.platforms || []).map((p) => p.value).filter(Boolean)
+  if (!list.length) return buildPlatform.value
+  const idx = list.indexOf(buildPlatform.value)
+  if (idx === -1) return list[0]
+  return list[(idx + 1) % list.length]
+}
+
 function choosePlatform(value) {
   setPlatform(value, { force: true })
 }
 
 async function askChangePlatform() {
-  const next = buildPlatform.value === 'amd' ? 'intel' : 'amd'
+  const list = (buildConfig.value.platforms || [])
+  if (list.length <= 1) return
+  const next = nextPlatformValue()
   const hasLocked = !!(selection.value.cpu || selection.value.motherboard)
+  const nextName = platformLabel(next)
   const msg = hasLocked
-    ? `لو غيّرت المنصة لـ ${next === 'amd' ? 'Ryzen (AMD)' : 'Intel'}، المعالج والمذربورد هيتشالوا. تحب تكمل؟`
-    : `عايز تغيّر المنصة لـ ${next === 'amd' ? 'Ryzen (AMD)' : 'Intel'}؟`
+    ? `لو غيّرت المنصة لـ ${nextName}، المعالج والمذربورد هيتشالوا. تحب تكمل؟`
+    : `عايز تغيّر المنصة لـ ${nextName}؟` + (list.length > 2 ? ' (لو عايز منصة تانية اضغط "غيّر المنصة" تاني للتنقل.)' : '')
   const ok = await confirmDialog({
     title: 'تغيير المنصة',
     message: msg,

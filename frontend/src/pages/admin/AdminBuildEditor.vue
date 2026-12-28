@@ -61,8 +61,8 @@
               <label class="label" for="b-platform">المنصة <span class="text-danger">*</span></label>
               <select id="b-platform" v-model="form.platform" class="select" :class="{ 'input--error': errors.platform }" @change="onPlatformChange">
                 <option value="">اختار المنصة</option>
-                <option value="amd">AMD (Ryzen)</option>
-                <option value="intel">Intel</option>
+                <option v-if="form.platform && !(config.platforms || []).some(p => p.value === form.platform)" :value="form.platform">{{ form.platform }}</option>
+                <option v-for="p in (config.platforms || [])" :key="p.value" :value="p.value">{{ p.label_ar || p.label_en || p.value }}</option>
               </select>
               <span class="help">اختارها الأول. المعالج والمذربورد بس هيتقفلوا على المنصة.</span>
               <span v-if="errors.platform" class="help help--error">{{ errors.platform }}</span>

@@ -87,6 +87,7 @@ const items = [
   { to: '/admin/categories', icon: 'grid', label: 'admin.categories' },
   { to: '/admin/brands', icon: 'tag', label: 'admin.brands' },
   { to: '/admin/attributes', icon: 'list', label: 'admin.attributes' },
+  { to: '/admin/platforms', icon: 'cpu', label: 'المنصات' },
   { to: '/admin/builds', icon: 'layers', label: 'admin.builds' },
   { to: '/admin/orders', icon: 'receipt', label: 'admin.orders' },
   { to: '/admin/shipping-rates', icon: 'truck', label: 'admin.shipping' },
