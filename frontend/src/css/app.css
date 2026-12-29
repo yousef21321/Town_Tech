@@ -1,2 +1,27 @@
 @import "./theme.css";
 @import "./fonts.css";
+
+/* Impersonation bar */
+.impersonation-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1200;
+  background: #b45309;
+  color: #fff;
+  padding: 10px 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+.impersonation-bar__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.impersonation-bar__text { font-size: 14px; }
+.impersonation-bar__btn {
+  background: #fff;
+  color: #7c2d12;
+  border-color: #fff;
+}
+.impersonation-bar__btn:hover { background: #fff7ed; }

@@ -17,13 +17,30 @@ class AuthController extends Controller
 
     private function userResource(User $user): array
     {
+        $user->loadMissing('roleModel');
+        $role = $user->roleModel;
+        $isImpersonating = false;
+        try {
+            $token = $user->currentAccessToken();
+            $isImpersonating = $token && $token->name === 'impersonation';
+        } catch (\Throwable $e) {
+            $isImpersonating = false;
+        }
+
         return [
             'id' => $user->id,
             'name' => $user->name,
             'phone' => $user->phone,
             'email' => $user->email,
             'role' => $user->role,
+            'role_id' => $user->role_id,
+            'role_name' => $role?->name,
+            'role_slug' => $role?->slug,
+            'is_super_admin' => $role?->isSuperAdmin() ?? ($user->role === 'admin'),
             'is_active' => (bool) $user->is_active,
+            'permissions' => $user->permissionKeys(),
+            'is_impersonating' => $isImpersonating,
+            'last_login_at' => $user->last_login_at?->toIso8601String(),
             'created_at' => $user->created_at?->toIso8601String(),
         ];
     }
@@ -43,6 +60,7 @@ class AuthController extends Controller
             'email' => $data['email'] ?? null,
             'password' => $data['password'],
             'role' => 'customer',
+            'role_id' => null,
             'is_active' => true,
         ]);
 
@@ -74,6 +92,8 @@ class AuthController extends Controller
             ]);
         }
 
+        $user->forceFill(['last_login_at' => now()])->save();
+
         $guestToken = $data['guest_token'] ?? $request->header('X-Guest-Token');
         if ($guestToken) {
             $this->carts->resolve($user, trim((string) $guestToken), true);
@@ -82,7 +102,7 @@ class AuthController extends Controller
         $token = $user->createToken('auth')->plainTextToken;
 
         return response()->json([
-            'user' => $this->userResource($user),
+            'user' => $this->userResource($user->fresh()),
             'token' => $token,
             'cart' => $this->carts->resource($this->carts->resolve($user, null, true)),
         ]);
@@ -90,7 +110,9 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['user' => $this->userResource($request->user())]);
+        $user = $request->user();
+        $user->loadMissing('roleModel');
+        return response()->json(['user' => $this->userResource($user)]);
     }
 
     public function updateProfile(Request $request): JsonResponse
@@ -112,5 +134,15 @@ class AuthController extends Controller
     {
         $request->user()?->currentAccessToken()?->delete();
         return response()->json(['message' => 'تم تسجيل الخروج.']);
+    }
+
+    public function stopImpersonation(Request $request): JsonResponse
+    {
+        $token = $request->user()?->currentAccessToken();
+        if (! $token || $token->name !== 'impersonation') {
+            return response()->json(['message' => 'لا توجد جلسة انتحال نشطة.'], 422);
+        }
+        $token->delete();
+        return response()->json(['message' => 'تم إنهاء جلسة الدخول كالمستخدم.']);
     }
 }

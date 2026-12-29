@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { locale, t } from '@/i18n'
-import { initAuth, isLoggedIn, isAdmin } from '@/stores/auth'
+import { initAuth, isLoggedIn, isAdmin, can, canAny, isSuperAdmin, permissions } from '@/stores/auth'
 import { toastInfo, toastError } from '@/stores/ui'
 import StoreLayout from '@/layouts/StoreLayout.vue'
 import AdminLayout from '@/layouts/AdminLayout.vue'
@@ -38,21 +38,23 @@ const routes = [
     meta: { requiresAdmin: true },
     children: [
       { path: '', name: 'admin-dashboard', component: () => import('@/pages/admin/AdminDashboard.vue'), meta: { titleKey: 'admin.dashboard', requiresAdmin: true } },
-      { path: 'products', name: 'admin-products', component: () => import('@/pages/admin/AdminProducts.vue'), meta: { titleKey: 'admin.products', requiresAdmin: true } },
-      { path: 'products/new', name: 'admin-product-new', component: () => import('@/pages/admin/AdminProductForm.vue'), meta: { titleKey: 'admin.newProduct', requiresAdmin: true } },
-      { path: 'products/:id/edit', name: 'admin-product-edit', component: () => import('@/pages/admin/AdminProductForm.vue'), meta: { titleKey: 'admin.editProduct', requiresAdmin: true } },
-      { path: 'categories', name: 'admin-categories', component: () => import('@/pages/admin/AdminCategories.vue'), meta: { titleKey: 'admin.categories', requiresAdmin: true } },
-      { path: 'brands', name: 'admin-brands', component: () => import('@/pages/admin/AdminBrands.vue'), meta: { titleKey: 'admin.brands', requiresAdmin: true } },
-      { path: 'attributes', name: 'admin-attributes', component: () => import('@/pages/admin/AdminAttributes.vue'), meta: { titleKey: 'admin.attributes', requiresAdmin: true } },
-      { path: 'platforms', name: 'admin-platforms', component: () => import('@/pages/admin/AdminPlatforms.vue'), meta: { title: 'المنصات', requiresAdmin: true } },
-      { path: 'builds', name: 'admin-builds', component: () => import('@/pages/admin/AdminBuilds.vue'), meta: { titleKey: 'admin.builds', requiresAdmin: true } },
-      { path: 'builds/new', name: 'admin-build-new', component: () => import('@/pages/admin/AdminBuildEditor.vue'), meta: { titleKey: 'admin.newBuild', requiresAdmin: true } },
-      { path: 'builds/:id/edit', name: 'admin-build-edit', component: () => import('@/pages/admin/AdminBuildEditor.vue'), meta: { titleKey: 'admin.editBuild', requiresAdmin: true } },
-      { path: 'orders', name: 'admin-orders', component: () => import('@/pages/admin/AdminOrders.vue'), meta: { titleKey: 'admin.orders', requiresAdmin: true } },
-      { path: 'orders/:id', name: 'admin-order', component: () => import('@/pages/admin/AdminOrderDetail.vue'), meta: { titleKey: 'admin.orderDetail', requiresAdmin: true } },
-      { path: 'shipping-rates', name: 'admin-shipping', component: () => import('@/pages/admin/AdminShippingRates.vue'), meta: { titleKey: 'admin.shipping', requiresAdmin: true } },
-      { path: 'settings', name: 'admin-settings', component: () => import('@/pages/admin/AdminSettings.vue'), meta: { titleKey: 'admin.settings', requiresAdmin: true } },
-      { path: 'users', name: 'admin-users', component: () => import('@/pages/admin/AdminUsers.vue'), meta: { titleKey: 'admin.users', requiresAdmin: true } },
+      { path: 'products', name: 'admin-products', component: () => import('@/pages/admin/AdminProducts.vue'), meta: { titleKey: 'admin.products', requiresAdmin: true, permission: ['products.view', 'products.edit'] } },
+      { path: 'products/new', name: 'admin-product-new', component: () => import('@/pages/admin/AdminProductForm.vue'), meta: { titleKey: 'admin.newProduct', requiresAdmin: true, permission: 'products.edit' } },
+      { path: 'products/:id/edit', name: 'admin-product-edit', component: () => import('@/pages/admin/AdminProductForm.vue'), meta: { titleKey: 'admin.editProduct', requiresAdmin: true, permission: 'products.edit' } },
+      { path: 'categories', name: 'admin-categories', component: () => import('@/pages/admin/AdminCategories.vue'), meta: { titleKey: 'admin.categories', requiresAdmin: true, permission: 'categories.manage' } },
+      { path: 'brands', name: 'admin-brands', component: () => import('@/pages/admin/AdminBrands.vue'), meta: { titleKey: 'admin.brands', requiresAdmin: true, permission: 'brands.manage' } },
+      { path: 'attributes', name: 'admin-attributes', component: () => import('@/pages/admin/AdminAttributes.vue'), meta: { titleKey: 'admin.attributes', requiresAdmin: true, permission: 'attributes.manage' } },
+      { path: 'platforms', name: 'admin-platforms', component: () => import('@/pages/admin/AdminPlatforms.vue'), meta: { title: 'المنصات', requiresAdmin: true, permission: 'platforms.manage' } },
+      { path: 'builds', name: 'admin-builds', component: () => import('@/pages/admin/AdminBuilds.vue'), meta: { titleKey: 'admin.builds', requiresAdmin: true, permission: 'builds.manage' } },
+      { path: 'builds/new', name: 'admin-build-new', component: () => import('@/pages/admin/AdminBuildEditor.vue'), meta: { titleKey: 'admin.newBuild', requiresAdmin: true, permission: 'builds.manage' } },
+      { path: 'builds/:id/edit', name: 'admin-build-edit', component: () => import('@/pages/admin/AdminBuildEditor.vue'), meta: { titleKey: 'admin.editBuild', requiresAdmin: true, permission: 'builds.manage' } },
+      { path: 'orders', name: 'admin-orders', component: () => import('@/pages/admin/AdminOrders.vue'), meta: { titleKey: 'admin.orders', requiresAdmin: true, permission: 'orders.view' } },
+      { path: 'orders/:id', name: 'admin-order', component: () => import('@/pages/admin/AdminOrderDetail.vue'), meta: { titleKey: 'admin.orderDetail', requiresAdmin: true, permission: 'orders.view' } },
+      { path: 'coupons', name: 'admin-coupons', component: () => import('@/pages/admin/AdminCoupons.vue'), meta: { title: 'الكوبونات', requiresAdmin: true, permission: 'coupons.manage' } },
+      { path: 'shipping-rates', name: 'admin-shipping', component: () => import('@/pages/admin/AdminShippingRates.vue'), meta: { titleKey: 'admin.shipping', requiresAdmin: true, permission: 'shipping.manage' } },
+      { path: 'settings', name: 'admin-settings', component: () => import('@/pages/admin/AdminSettings.vue'), meta: { titleKey: 'admin.settings', requiresAdmin: true, permission: 'settings.manage' } },
+      { path: 'users', name: 'admin-users', component: () => import('@/pages/admin/AdminUsers.vue'), meta: { titleKey: 'admin.users', requiresAdmin: true, permission: 'users.manage' } },
+      { path: 'roles', name: 'admin-roles', component: () => import('@/pages/admin/AdminRoles.vue'), meta: { title: 'الأدوار والصلاحيات', requiresAdmin: true, permission: 'roles.manage' } },
     ],
   },
 ]
@@ -83,6 +85,41 @@ router.beforeEach(async (to) => {
       return { path: '/' }
     }
   }
+  if (to.name === 'admin-dashboard' && isAdmin.value && !isSuperAdmin.value) {
+    const perms = permissions.value || []
+    if (perms.length === 1) {
+      const map = {
+        'products.view': '/admin/products', 'products.edit': '/admin/products',
+        'orders.view': '/admin/orders', 'orders.edit': '/admin/orders',
+        'builds.manage': '/admin/builds', 'coupons.manage': '/admin/coupons',
+        'users.manage': '/admin/users', 'roles.manage': '/admin/roles',
+        'settings.manage': '/admin/settings', 'shipping.manage': '/admin/shipping-rates',
+        'categories.manage': '/admin/categories', 'brands.manage': '/admin/brands',
+        'attributes.manage': '/admin/attributes', 'platforms.manage': '/admin/platforms',
+      }
+      const dest = map[perms[0]]
+      if (dest) return { path: dest }
+    }
+  }
+  const perm = to.meta.permission
+  if (perm) {
+    const allowed = Array.isArray(perm) ? canAny(...perm) : can(perm)
+    if (!allowed) {
+      toastError('ليس لديك صلاحية للوصول لهذه الصفحة.')
+      const perms = permissions.value || []
+      const map = {
+        'products.view': '/admin/products', 'products.edit': '/admin/products',
+        'orders.view': '/admin/orders', 'orders.edit': '/admin/orders',
+        'builds.manage': '/admin/builds', 'coupons.manage': '/admin/coupons',
+        'users.manage': '/admin/users', 'roles.manage': '/admin/roles',
+        'settings.manage': '/admin/settings', 'shipping.manage': '/admin/shipping-rates',
+        'categories.manage': '/admin/categories', 'brands.manage': '/admin/brands',
+        'attributes.manage': '/admin/attributes', 'platforms.manage': '/admin/platforms',
+      }
+      const fallback = perms.map(p => map[p]).find(Boolean)
+      return { path: fallback || '/' }
+    }
+  }
   return true
 })
 
@@ -90,7 +127,7 @@ router.afterEach((to) => {
   if (typeof document === 'undefined') return
   const brand = locale.value === 'en' ? 'Town Tech' : 'تاون تك'
   const key = to.meta.titleKey
-  document.title = key ? `${t(key)} | ${brand}` : `${brand} | Town Tech`
+  document.title = key ? `${t(key)} | ${brand}` : (to.meta.title ? `${to.meta.title} | ${brand}` : `${brand} | Town Tech`)
 })
 
 export default router

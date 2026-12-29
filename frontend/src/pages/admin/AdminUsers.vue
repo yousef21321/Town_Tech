@@ -2,8 +2,11 @@
   <div>
     <div class="page-head">
       <div>
-        <h1>{{ t('admin.users') }}</h1>
-        <p>{{ t('admin.usersSub') }}</p>
+        <h1>المستخدمون</h1>
+        <p>إدارة حسابات العملاء وفريق الإدارة والصلاحيات.</p>
+      </div>
+      <div class="page-head__actions">
+        <button type="button" class="btn btn--primary" @click="openCreate">إضافة مستخدم</button>
       </div>
     </div>
 
@@ -12,14 +15,19 @@
         <div class="admin-filters">
           <form class="search" role="search" @submit.prevent="applyFilters">
             <span class="search__icon"><Icon name="search" :size="18" /></span>
-            <input v-model.trim="filters.q" class="input" type="search" :placeholder="t('admin.searchUsers')" :aria-label="t('common.search')" />
+            <input v-model.trim="filters.q" class="input" type="search" placeholder="ابحث بالاسم أو الموبايل أو البريد" aria-label="بحث" />
           </form>
-          <select v-model="filters.active" class="select" :aria-label="t('admin.lastActive')" @change="applyFilters">
-            <option value="">{{ t('admin.allStatuses') }}</option>
-            <option value="1">{{ t('common.active') }}</option>
-            <option value="0">{{ t('common.inactive') }}</option>
+          <select v-model="filters.role_id" class="select" aria-label="الدور" @change="applyFilters">
+            <option value="">كل الأدوار</option>
+            <option value="none">بدون دور (عميل)</option>
+            <option v-for="r in roles" :key="r.id" :value="String(r.id)">{{ r.name }}</option>
           </select>
-          <button type="button" class="btn btn--ghost btn--sm" @click="resetFilters">{{ t('common.reset') }}</button>
+          <select v-model="filters.active" class="select" aria-label="الحالة" @change="applyFilters">
+            <option value="">كل الحالات</option>
+            <option value="1">مفعّل</option>
+            <option value="0">موقوف</option>
+          </select>
+          <button type="button" class="btn btn--ghost btn--sm" @click="resetFilters">إعادة ضبط</button>
         </div>
       </div>
     </div>
@@ -30,19 +38,19 @@
       </div>
       <div v-else-if="error" class="card__body alert alert--error" role="alert">
         <Icon name="warning" :size="18" /><span>{{ error }}</span>
-        <button type="button" class="btn btn--ghost btn--sm" @click="load">{{ t('common.retry') }}</button>
+        <button type="button" class="btn btn--ghost btn--sm" @click="load">إعادة المحاولة</button>
       </div>
-      <EmptyState v-else-if="!users.length" icon="user" :title="t('admin.usersEmpty')" :text="t('admin.usersSub')" />
+      <EmptyState v-else-if="!users.length" icon="user" title="لا يوجد مستخدمون" text="لم يتم العثور على نتائج." />
       <div v-else class="table-wrap">
         <table class="table table--dense">
           <thead>
             <tr>
-              <th>{{ t('admin.user') }}</th>
-              <th>{{ t('common.phone') }}</th>
-              <th>{{ t('admin.ordersCount') }}</th>
-              <th>{{ t('admin.joined') }}</th>
-              <th>{{ t('admin.lastActive') }}</th>
-              <th class="text-end">{{ t('common.actions') }}</th>
+              <th>المستخدم</th>
+              <th>الموبايل</th>
+              <th>الدور</th>
+              <th>الحالة</th>
+              <th>آخر دخول</th>
+              <th class="text-end">إجراءات</th>
             </tr>
           </thead>
           <tbody>
@@ -56,24 +64,25 @@
                 </div>
               </td>
               <td><span class="num" dir="ltr">{{ u.phone }}</span></td>
-              <td><span class="num">{{ u.orders_count ?? 0 }}</span></td>
-              <td class="text-xs muted">{{ formatDate(u.created_at, locale) }}</td>
+              <td>
+                <span v-if="u.role_name" class="badge">{{ u.role_name }}</span>
+                <span v-else class="muted text-xs">عميل</span>
+              </td>
               <td><StatusBadge kind="active" :value="u.is_active ? '1' : '0'" /></td>
+              <td class="text-xs muted">{{ formatDate(u.last_login_at, locale) || '—' }}</td>
               <td>
                 <div class="inline-actions inline-actions--end">
-                  <button type="button" class="btn btn--outline btn--sm" @click="viewOrders(u)">
-                    <Icon name="receipt" :size="16" />
-                    {{ t('admin.ordersCount') }}
-                  </button>
+                  <button type="button" class="btn btn--outline btn--sm" @click="openEdit(u)">تعديل</button>
+                  <button type="button" class="btn btn--outline btn--sm" @click="openPassword(u)">كلمة المرور</button>
+                  <button type="button" class="btn btn--outline btn--sm" :disabled="!canImpersonate(u)" @click="doImpersonate(u)">الدخول كالمستخدم</button>
                   <button
                     type="button"
                     class="btn btn--sm"
                     :class="u.is_active ? 'btn--danger' : 'btn--primary'"
-                    :disabled="busyId === u.id"
+                    :disabled="busyId === u.id || !canToggle(u)"
                     @click="toggleActive(u)"
                   >
-                    <Icon :name="u.is_active ? 'close' : 'check'" :size="16" />
-                    {{ u.is_active ? t('admin.deactivate') : t('admin.activate') }}
+                    {{ u.is_active ? 'تعطيل الحساب' : 'تفعيل الحساب' }}
                   </button>
                 </div>
               </td>
@@ -85,62 +94,114 @@
 
     <Pagination :meta="pagination" @change="setPage" />
 
-    <AppModal :open="ordersModal.open" :title="t('admin.userOrdersTitle', { name: ordersModal.user?.name || '' })" size="lg" @close="ordersModal.open = false">
-      <div v-if="ordersModal.loading" class="stack" aria-hidden="true">
-        <div v-for="n in 3" :key="n" class="skeleton" style="block-size: 52px"></div>
-      </div>
-      <EmptyState v-else-if="!ordersModal.orders.length" icon="receipt" :title="t('admin.userOrdersEmpty')" :text="''" />
-      <div v-else class="table-wrap">
-        <table class="table table--dense">
-          <thead>
-            <tr>
-              <th>{{ t('admin.orderNumber') }}</th>
-              <th>{{ t('common.date') }}</th>
-              <th>{{ t('admin.orderTotal') }}</th>
-              <th>{{ t('admin.orderStatus') }}</th>
-              <th class="text-end">{{ t('common.actions') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="o in ordersModal.orders" :key="o.id">
-              <td><span class="mono">{{ o.order_number }}</span></td>
-              <td class="text-xs muted">{{ formatDate(o.created_at, locale) }}</td>
-              <td><Price :value="o.total_egp" size="sm" /></td>
-              <td><StatusBadge kind="order" :value="o.status" /></td>
-              <td class="text-end">
-                <RouterLink class="link text-xs" :to="`/admin/orders/${o.id}`" @click="ordersModal.open = false">{{ t('common.details') }}</RouterLink>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+    <!-- Create / Edit -->
+    <AppModal :open="formModal.open" :title="formModal.id ? 'تعديل المستخدم' : 'إضافة مستخدم'" size="md" @close="formModal.open = false">
+      <div class="stack">
+        <label class="field">
+          <span class="field__label">الاسم</span>
+          <input v-model.trim="formModal.form.name" class="input" type="text" />
+          <span v-if="formModal.errors.name" class="field__error">{{ formModal.errors.name }}</span>
+        </label>
+        <label class="field">
+          <span class="field__label">رقم الموبايل</span>
+          <input v-model.trim="formModal.form.phone" class="input" type="text" dir="ltr" />
+          <span v-if="formModal.errors.phone" class="field__error">{{ formModal.errors.phone }}</span>
+        </label>
+        <label class="field">
+          <span class="field__label">البريد الإلكتروني (اختياري)</span>
+          <input v-model.trim="formModal.form.email" class="input" type="email" dir="ltr" />
+          <span v-if="formModal.errors.email" class="field__error">{{ formModal.errors.email }}</span>
+        </label>
+        <label class="field">
+          <span class="field__label">الدور</span>
+          <select v-model="formModal.form.role_id" class="select">
+            <option value="">بدون دور (عميل)</option>
+            <option v-for="r in assignableRoles" :key="r.id" :value="String(r.id)">{{ r.name }}</option>
+          </select>
+          <span v-if="formModal.errors.role_id" class="field__error">{{ formModal.errors.role_id }}</span>
+        </label>
+        <template v-if="!formModal.id">
+          <label class="field">
+            <span class="field__label">كلمة المرور</span>
+            <input v-model="formModal.form.password" class="input" type="password" autocomplete="new-password" />
+            <span v-if="formModal.errors.password" class="field__error">{{ formModal.errors.password }}</span>
+          </label>
+          <label class="field">
+            <span class="field__label">تأكيد كلمة المرور</span>
+            <input v-model="formModal.form.password_confirmation" class="input" type="password" autocomplete="new-password" />
+          </label>
+        </template>
+        <p v-if="formModal.errors.general" class="alert alert--error">{{ formModal.errors.general }}</p>
       </div>
       <template #foot>
-        <button type="button" class="btn btn--ghost" @click="ordersModal.open = false">{{ t('common.close') }}</button>
+        <button type="button" class="btn btn--ghost" @click="formModal.open = false">إلغاء</button>
+        <button type="button" class="btn btn--primary" :disabled="formModal.saving" @click="saveUser">{{ formModal.saving ? 'جارٍ الحفظ...' : 'حفظ' }}</button>
+      </template>
+    </AppModal>
+
+    <!-- Password -->
+    <AppModal :open="pwModal.open" title="تغيير كلمة المرور" size="sm" @close="pwModal.open = false">
+      <div class="stack">
+        <p class="muted text-sm">سيتم تسجيل خروج المستخدم من جميع الجلسات بعد تغيير كلمة المرور.</p>
+        <label class="field">
+          <span class="field__label">كلمة المرور الجديدة</span>
+          <input v-model="pwModal.password" class="input" type="password" autocomplete="new-password" />
+        </label>
+        <label class="field">
+          <span class="field__label">تأكيد كلمة المرور</span>
+          <input v-model="pwModal.password_confirmation" class="input" type="password" autocomplete="new-password" />
+        </label>
+        <p v-if="pwModal.error" class="alert alert--error">{{ pwModal.error }}</p>
+      </div>
+      <template #foot>
+        <button type="button" class="btn btn--ghost" @click="pwModal.open = false">إلغاء</button>
+        <button type="button" class="btn btn--primary" :disabled="pwModal.saving" @click="savePassword">{{ pwModal.saving ? 'جارٍ الحفظ...' : 'تغيير كلمة المرور' }}</button>
       </template>
     </AppModal>
   </div>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
-import api, { apiError } from '@/api'
-import { locale, t } from '@/i18n'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import api, { apiError, extractErrors } from '@/api'
+import { locale } from '@/i18n'
 import { formatDate } from '@/utils/format'
 import { toastOk, toastError, confirmDialog } from '@/stores/ui'
-import Price from '@/components/Price.vue'
+import { user as me, can, isSuperAdmin, impersonateUser } from '@/stores/auth'
 import StatusBadge from '@/components/StatusBadge.vue'
 import Pagination from '@/components/Pagination.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import AppModal from '@/components/AppModal.vue'
 import Icon from '@/components/Icon.vue'
 
+const router = useRouter()
 const loading = ref(true)
 const error = ref('')
 const users = ref([])
+const roles = ref([])
 const busyId = ref(null)
 const pagination = reactive({ current_page: 1, last_page: 1 })
-const filters = reactive({ q: '', active: '', page: 1 })
-const ordersModal = reactive({ open: false, loading: false, user: null, orders: [] })
+const filters = reactive({ q: '', active: '', role_id: '', page: 1 })
+
+const formModal = reactive({
+  open: false, id: null, saving: false,
+  form: { name: '', phone: '', email: '', role_id: '', password: '', password_confirmation: '' },
+  errors: {},
+})
+const pwModal = reactive({ open: false, id: null, password: '', password_confirmation: '', saving: false, error: '' })
+
+const assignableRoles = computed(() => {
+  if (isSuperAdmin.value) return roles.value
+  return roles.value.filter((r) => r.slug !== 'super_admin')
+})
+
+async function loadRoles() {
+  try {
+    const { data } = await api.get('/api/admin/roles')
+    roles.value = data.data || []
+  } catch (e) { /* ignore */ }
+}
 
 async function load() {
   loading.value = true
@@ -149,39 +210,113 @@ async function load() {
     const params = { page: filters.page, per_page: 15 }
     if (filters.q) params.q = filters.q
     if (filters.active) params.active = filters.active
+    if (filters.role_id === 'none') params.no_role = '1'
+    else if (filters.role_id) params.role_id = filters.role_id
     const { data } = await api.get('/api/admin/users', { params })
     users.value = data.data || []
     pagination.current_page = data.current_page || 1
     pagination.last_page = data.last_page || 1
   } catch (e) {
-    error.value = apiError(e, t('admin.errorGeneric'))
+    error.value = apiError(e, 'تعذر تحميل المستخدمين.')
   } finally {
     loading.value = false
   }
 }
 
-function applyFilters() {
-  filters.page = 1
-  load()
+function applyFilters() { filters.page = 1; load() }
+function resetFilters() { filters.q = ''; filters.active = ''; filters.role_id = ''; filters.page = 1; load() }
+function setPage(page) { filters.page = page; load() }
+
+function canToggle(u) {
+  if (!u) return false
+  if (u.id === me.value?.id) return false
+  if (u.is_super_admin && !isSuperAdmin.value) return false
+  return true
 }
-function resetFilters() {
-  filters.q = ''
-  filters.active = ''
-  filters.page = 1
-  load()
+function canImpersonate(u) {
+  if (!can('users.manage')) return false
+  if (!u || u.id === me.value?.id) return false
+  if (u.is_super_admin) return false
+  if (!u.is_active) return false
+  return true
 }
-function setPage(page) {
-  filters.page = page
-  load()
+
+function openCreate() {
+  formModal.id = null
+  formModal.form = { name: '', phone: '', email: '', role_id: '', password: '', password_confirmation: '' }
+  formModal.errors = {}
+  formModal.open = true
+}
+function openEdit(u) {
+  formModal.id = u.id
+  formModal.form = { name: u.name || '', phone: u.phone || '', email: u.email || '', role_id: u.role_id ? String(u.role_id) : '', password: '', password_confirmation: '' }
+  formModal.errors = {}
+  formModal.open = true
+}
+
+async function saveUser() {
+  formModal.saving = true
+  formModal.errors = {}
+  try {
+    const payload = {
+      name: formModal.form.name,
+      phone: formModal.form.phone,
+      email: formModal.form.email || null,
+      role_id: formModal.form.role_id ? Number(formModal.form.role_id) : null,
+    }
+    if (!formModal.id) {
+      payload.password = formModal.form.password
+      payload.password_confirmation = formModal.form.password_confirmation
+    }
+    if (formModal.id) {
+      const { data } = await api.put(`/api/admin/users/${formModal.id}`, payload)
+      toastOk(data.message || 'تم الحفظ.')
+    } else {
+      const { data } = await api.post('/api/admin/users', payload)
+      toastOk(data.message || 'تم إنشاء المستخدم.')
+    }
+    formModal.open = false
+    load()
+  } catch (e) {
+    formModal.errors = extractErrors(e)
+    if (!Object.keys(formModal.errors).length) formModal.errors.general = apiError(e, 'تعذر حفظ المستخدم.')
+  } finally {
+    formModal.saving = false
+  }
+}
+
+function openPassword(u) {
+  pwModal.id = u.id
+  pwModal.password = ''
+  pwModal.password_confirmation = ''
+  pwModal.error = ''
+  pwModal.open = true
+}
+
+async function savePassword() {
+  pwModal.saving = true
+  pwModal.error = ''
+  try {
+    const { data } = await api.post(`/api/admin/users/${pwModal.id}/password`, {
+      password: pwModal.password,
+      password_confirmation: pwModal.password_confirmation,
+    })
+    toastOk(data.message || 'تم تغيير كلمة المرور.')
+    pwModal.open = false
+  } catch (e) {
+    pwModal.error = apiError(e, 'تعذر تغيير كلمة المرور.')
+  } finally {
+    pwModal.saving = false
+  }
 }
 
 async function toggleActive(u) {
   if (busyId.value) return
   const ok = await confirmDialog({
-    title: u.is_active ? t('admin.deactivateTitle') : t('admin.activateTitle'),
-    message: u.is_active ? t('admin.deactivateText') : t('admin.activateText'),
-    confirmLabel: u.is_active ? t('admin.deactivate') : t('admin.activate'),
-    cancelLabel: t('common.cancel'),
+    title: u.is_active ? 'تعطيل الحساب' : 'تفعيل الحساب',
+    message: u.is_active ? `هل تريد تعطيل حساب ${u.name}؟ لن يتمكن من تسجيل الدخول.` : `هل تريد تفعيل حساب ${u.name}؟`,
+    confirmLabel: u.is_active ? 'تعطيل الحساب' : 'تفعيل الحساب',
+    cancelLabel: 'إلغاء',
     danger: u.is_active,
   })
   if (!ok) return
@@ -189,29 +324,34 @@ async function toggleActive(u) {
   try {
     const { data } = await api.patch(`/api/admin/users/${u.id}/status`, { is_active: !u.is_active })
     u.is_active = data.user?.is_active ?? !u.is_active
-    toastOk(t('admin.userUpdated'))
+    toastOk(data.message || 'تم التحديث.')
   } catch (e) {
-    toastError(apiError(e, t('admin.errorGeneric')))
+    toastError(apiError(e, 'تعذر تحديث حالة المستخدم.'))
   } finally {
     busyId.value = null
   }
 }
 
-async function viewOrders(u) {
-  ordersModal.open = true
-  ordersModal.loading = true
-  ordersModal.user = u
-  ordersModal.orders = []
+async function doImpersonate(u) {
+  const ok = await confirmDialog({
+    title: 'الدخول كالمستخدم',
+    message: `ستدخل إلى المتجر بحساب ${u.name}. يمكنك الرجوع لحسابك من الشريط العلوي.`,
+    confirmLabel: 'الدخول كالمستخدم',
+    cancelLabel: 'إلغاء',
+    danger: false,
+  })
+  if (!ok) return
   try {
-    const { data } = await api.get(`/api/admin/users/${u.id}/orders`)
-    ordersModal.orders = data.orders || []
+    await impersonateUser(u.id)
+    toastOk('تم الدخول كالمستخدم.')
+    router.push('/')
   } catch (e) {
-    toastError(apiError(e, t('admin.errorGeneric')))
-    ordersModal.open = false
-  } finally {
-    ordersModal.loading = false
+    toastError(apiError(e, 'تعذر الدخول كالمستخدم.'))
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  await loadRoles()
+  await load()
+})
 </script>

@@ -1,5 +1,11 @@
 <template>
-  <div class="store-shell">
+  <div class="store-shell" :class="{ 'store-shell--impersonating': impersonating }">
+    <div v-if="impersonating" class="impersonation-bar" role="status" aria-live="polite">
+      <div class="container impersonation-bar__inner">
+        <span class="impersonation-bar__text">أنت داخل كـ <strong>{{ user?.name }}</strong></span>
+        <button type="button" class="btn btn--sm btn--outline impersonation-bar__btn" @click="handleStopImpersonation">رجوع لحسابك</button>
+      </div>
+    </div>
     <header class="site-header">
       <div class="container">
         <div class="site-header__inner">
@@ -133,7 +139,7 @@ import {
   settings, publicCategories, storeName, whatsappUrl, digitsPhone,
   loadSettings, loadPublicCategories,
 } from '@/stores/settings'
-import { initAuth, isLoggedIn, clearAuth } from '@/stores/auth'
+import { initAuth, isLoggedIn, clearAuth, user, impersonating, stopImpersonation } from '@/stores/auth'
 import { cart, refreshCart, cartLoaded } from '@/stores/cart'
 import Icon from '@/components/Icon.vue'
 
@@ -150,6 +156,11 @@ function isUnder(prefix) {
 }
 function submitSearch() {
   router.push({ path: '/products', query: searchQuery.value ? { q: searchQuery.value } : {} })
+}
+
+async function handleStopImpersonation() {
+  await stopImpersonation()
+  router.push('/admin/users')
 }
 
 function onUnauthorized() {

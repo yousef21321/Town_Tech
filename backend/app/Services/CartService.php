@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Build;
 use App\Models\Cart;
 use App\Models\CartItem;
+use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\User;
 use App\Support\Money;
@@ -16,6 +17,7 @@ class CartService
         private CompatibilityService $compat,
         private BuildService $builds,
         private ShippingService $shipping,
+        private CouponService $coupons,
     ) {}
 
     public function resolve(?User $user, ?string $guestToken, bool $create = true): ?Cart
@@ -272,12 +274,16 @@ class CartService
     /**
      * Cart representation. All prices and totals are recomputed server-side from current data.
      */
-    public function resource(?Cart $cart, ?string $governorate = null): array
+    public function resource(?Cart $cart, ?string $governorate = null, ?array $couponContext = null): array
     {
         $empty = [
             'items' => [],
             'count' => 0,
             'subtotal_egp' => '0.00',
+            'discount_egp' => '0.00',
+            'coupon_code' => null,
+            'coupon' => null,
+            'coupon_error' => null,
             'shipping_egp' => null,
             'shipping_pending' => false,
             'free_shipping' => false,
@@ -336,6 +342,7 @@ class CartService
                     'name' => $product?->name ?? ($meta['name'] ?? 'منتج غير متوفر'),
                     'name_en' => $product?->name_en,
                     'slug' => $product?->slug,
+                    'category_id' => $product?->main_category_id,
                     'brand_name' => $product?->brand?->name,
                     'image' => $imgPath,
                     'image_thumb' => app(ImageService::class)->thumbPath($imgPath),
@@ -407,6 +414,47 @@ class CartService
             }
         }
 
+        // Coupon (validated against current cart)
+        $discountPi = 0;
+        $couponPayload = null;
+        $couponError = null;
+        $couponCode = $cart->coupon_code ? Coupon::normalizeCode($cart->coupon_code) : null;
+        $couponFreeShipping = false;
+        if ($couponCode && $count > 0) {
+            try {
+                $ctx = $couponContext ?? [];
+                $result = $this->coupons->validateForCart(
+                    $couponCode,
+                    $lines,
+                    $subtotalPi,
+                    $ctx['user_id'] ?? $cart->user_id,
+                    $ctx['email'] ?? null,
+                    $ctx['phone'] ?? null,
+                );
+                $discountPi = $result['discount_piasters'];
+                $couponFreeShipping = $result['free_shipping'];
+                $couponPayload = [
+                    'code' => $result['coupon']->code,
+                    'type' => $result['coupon']->type,
+                    'value' => Money::decimal($result['coupon']->value),
+                    'description' => $result['coupon']->description,
+                    'discount_egp' => Money::fromPiasters($discountPi),
+                    'free_shipping' => $couponFreeShipping,
+                ];
+            } catch (ValidationException $e) {
+                $couponError = $e->errors()['coupon_code'][0] ?? 'كود الخصم لم يعد صالحًا.';
+                $cart->coupon_code = null;
+                $cart->saveQuietly();
+                $couponCode = null;
+                $discountPi = 0;
+                $couponFreeShipping = false;
+            }
+        } elseif ($couponCode && $count === 0) {
+            $cart->coupon_code = null;
+            $cart->saveQuietly();
+            $couponCode = null;
+        }
+
         $shippingPi = 0;
         $shippingPending = false;
         $freeShipping = false;
@@ -418,20 +466,30 @@ class CartService
                 $shippingPi = Money::toPiasters($quote['cost_egp']);
                 $shippingPending = $quote['shipping_pending'];
                 $freeShipping = $quote['free_shipping'];
+                if ($couponFreeShipping && ! $shippingPending) {
+                    $shippingPi = 0;
+                    $freeShipping = true;
+                }
                 $shippingStr = Money::fromPiasters($shippingPi);
             } else {
                 $shippingStr = '0.00';
             }
         }
 
+        $totalPi = max(0, $subtotalPi - $discountPi + $shippingPi);
+
         return [
             'items' => $lines,
             'count' => $count,
             'subtotal_egp' => Money::fromPiasters($subtotalPi),
+            'discount_egp' => Money::fromPiasters($discountPi),
+            'coupon_code' => $couponCode,
+            'coupon' => $couponPayload,
+            'coupon_error' => $couponError,
             'shipping_egp' => $shippingStr,
             'shipping_pending' => $shippingPending,
             'free_shipping' => $freeShipping,
-            'total_egp' => Money::fromPiasters($subtotalPi + $shippingPi),
+            'total_egp' => Money::fromPiasters($totalPi),
             'has_price_changes' => $hasPriceChanges,
             'governorate' => $governorate,
         ];

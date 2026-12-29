@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Build;
 use App\Models\Cart;
+use App\Models\Coupon;
+use App\Models\CouponRedemption;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -25,6 +27,7 @@ class OrderService
         private ShippingService $shipping,
         private BuildService $builds,
         private CompatibilityService $compat,
+        private CouponService $coupons,
     ) {}
 
     public function nextOrderNumber(): string
@@ -47,7 +50,15 @@ class OrderService
             throw ValidationException::withMessages(['cart' => 'السلة فاضية.']);
         }
 
-        $res = $this->carts->resource($cart, $data['governorate']);
+        $phone = \App\Support\Phone::normalize($data['phone']);
+        $couponContext = [
+            'user_id' => $user?->id,
+            'email' => $data['email'] ?? $user?->email,
+            'phone' => $phone,
+        ];
+
+        $couponCode = $cart->coupon_code ? Coupon::normalizeCode($cart->coupon_code) : null;
+        $res = $this->carts->resource($cart, $data['governorate'], $couponContext);
 
         $unavailable = [];
         $outOfStock = [];
@@ -80,6 +91,45 @@ class OrderService
             ]);
         }
 
+        // Coupon re-validation at order creation (source of truth).
+        $couponResult = null;
+        if ($couponCode) {
+            $couponResult = $this->coupons->validateForCart(
+                $couponCode,
+                $res['items'],
+                $subtotalPi,
+                $user?->id,
+                $data['email'] ?? $user?->email,
+                $phone,
+            );
+            // Recompute totals using validated coupon (cart resource may have already dropped invalid one).
+            $discountPi = $couponResult['discount_piasters'];
+            $shippingPi = Money::toPiasters($res['shipping_egp'] ?? '0');
+            $shippingPending = (bool) ($res['shipping_pending'] ?? false);
+            $freeShipping = (bool) ($res['free_shipping'] ?? false);
+            if ($couponResult['free_shipping'] && ! $shippingPending) {
+                $shippingPi = 0;
+                $freeShipping = true;
+            }
+            $totalPi = max(0, $subtotalPi - $discountPi + $shippingPi);
+            $res['discount_egp'] = Money::fromPiasters($discountPi);
+            $res['shipping_egp'] = Money::fromPiasters($shippingPi);
+            $res['shipping_pending'] = $shippingPending;
+            $res['free_shipping'] = $freeShipping;
+            $res['total_egp'] = Money::fromPiasters($totalPi);
+            $res['coupon_code'] = $couponResult['coupon']->code;
+            $res['coupon'] = [
+                'id' => $couponResult['coupon']->id,
+                'code' => $couponResult['coupon']->code,
+                'type' => $couponResult['coupon']->type,
+            ];
+        } else {
+            // Ensure no stale discount
+            $shippingPi = Money::toPiasters($res['shipping_egp'] ?? '0');
+            $res['discount_egp'] = $res['discount_egp'] ?? '0.00';
+            $res['total_egp'] = Money::fromPiasters(max(0, $subtotalPi - Money::toPiasters($res['discount_egp']) + $shippingPi));
+        }
+
         $totalPi = Money::toPiasters($res['total_egp']);
         $expected = $data['expected_total_egp'] ?? null;
         $expectedMismatch = $expected !== null && $expected !== '' && Money::toPiasters($expected) !== $totalPi;
@@ -108,12 +158,49 @@ class OrderService
             $builds[$line['item_id']] = $build;
         }
 
-        $phone = \App\Support\Phone::normalize($data['phone']);
+        $order = DB::transaction(function () use ($data, $user, $cart, $res, $builds, $phone, $couponResult, $couponCode) {
+            // Lock coupon row for usage-limit safety
+            $lockedCoupon = null;
+            $discountPi = 0;
+            if ($couponResult) {
+                $lockedCoupon = Coupon::where('id', $couponResult['coupon']->id)->lockForUpdate()->first();
+                if (! $lockedCoupon) {
+                    throw ValidationException::withMessages(['coupon_code' => 'كود الخصم غير صحيح.']);
+                }
+                // Re-check limits under lock
+                if ($lockedCoupon->usage_limit_total !== null) {
+                    $used = CouponRedemption::where('coupon_id', $lockedCoupon->id)->count();
+                    if ($used >= $lockedCoupon->usage_limit_total) {
+                        throw ValidationException::withMessages(['coupon_code' => 'تم استهلاك الحد الأقصى لاستخدام هذا الكوبون.']);
+                    }
+                }
+                if ($lockedCoupon->usage_limit_per_user !== null) {
+                    $perUser = (int) $lockedCoupon->usage_limit_per_user;
+                    $usedByUser = 0;
+                    if ($user?->id) {
+                        $usedByUser = CouponRedemption::where('coupon_id', $lockedCoupon->id)->where('user_id', $user->id)->count();
+                    } else {
+                        $email = isset($data['email']) && $data['email'] !== '' ? mb_strtolower(trim((string) $data['email'])) : null;
+                        $usedByUser = CouponRedemption::where('coupon_id', $lockedCoupon->id)
+                            ->whereHas('order', function ($q) use ($email, $phone) {
+                                $q->where(function ($w) use ($email, $phone) {
+                                    $w->orWhere('phone', $phone);
+                                    if ($email) $w->orWhereRaw('LOWER(email) = ?', [$email]);
+                                });
+                            })->count();
+                    }
+                    if ($usedByUser >= $perUser) {
+                        throw ValidationException::withMessages(['coupon_code' => 'لقد استخدمت هذا الكوبون من قبل ولا يمكن استخدامه مرة أخرى.']);
+                    }
+                }
+                $discountPi = $this->coupons->computeDiscountPiasters($lockedCoupon, Money::toPiasters($res['subtotal_egp']));
+            }
 
-        $order = DB::transaction(function () use ($data, $user, $cart, $res, $builds, $phone) {
             $order = Order::create([
                 'order_number' => $this->nextOrderNumber(),
                 'user_id' => $user?->id,
+                'coupon_id' => $lockedCoupon?->id,
+                'coupon_code' => $lockedCoupon?->code,
                 'customer_name' => $data['customer_name'],
                 'phone' => $phone,
                 'email' => $data['email'] ?? null,
@@ -122,6 +209,7 @@ class OrderService
                 'notes' => $data['notes'] ?? null,
                 'subtotal_egp' => $res['subtotal_egp'],
                 'shipping_egp' => $res['shipping_egp'] ?? '0.00',
+                'discount_amount' => Money::fromPiasters($discountPi),
                 'total_egp' => $res['total_egp'],
                 'status' => 'pending',
                 'payment_method' => $data['payment_method'] ?? 'cash_on_delivery',
@@ -184,7 +272,13 @@ class OrderService
                 }
             }
 
+            if ($lockedCoupon) {
+                $this->coupons->recordRedemption($lockedCoupon, $order, $discountPi, $user?->id);
+            }
+
             $cart->items()->delete();
+            $cart->coupon_code = null;
+            $cart->saveQuietly();
 
             return $order->fresh('items');
         });
@@ -234,6 +328,7 @@ class OrderService
                 'notes' => $data['notes'] ?? null,
                 'subtotal_egp' => Money::decimal($build->total_egp),
                 'shipping_egp' => Money::fromPiasters($shippingPi),
+                'discount_amount' => '0.00',
                 'total_egp' => Money::fromPiasters($totalPi),
                 'status' => 'pending',
                 'payment_method' => $data['payment_method'] ?? 'cash_on_delivery',
@@ -280,10 +375,14 @@ class OrderService
             if (! $reason || mb_strlen(trim($reason)) < 2) {
                 throw ValidationException::withMessages(['cancelled_reason' => 'اكتب سبب الإلغاء.']);
             }
-            $order->status = 'cancelled';
-            $order->cancelled_reason = trim($reason);
-            $order->save();
-            return $order->fresh('items');
+            return DB::transaction(function () use ($order, $reason) {
+                $order->status = 'cancelled';
+                $order->cancelled_reason = trim($reason);
+                $order->save();
+                // Decrement coupon usage by removing redemption(s) for this order.
+                CouponRedemption::where('order_id', $order->id)->delete();
+                return $order->fresh('items');
+            });
         }
 
         if (! in_array($status, self::STATUSES, true)) {

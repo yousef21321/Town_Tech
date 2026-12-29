@@ -11,7 +11,7 @@
 
       <nav class="admin-nav" :aria-label="t('admin.panel')">
         <RouterLink
-          v-for="item in items"
+          v-for="item in visibleItems"
           :key="item.to"
           :to="item.to"
           class="admin-nav__link"
@@ -19,7 +19,7 @@
           @click="menuOpen = false"
         >
           <Icon :name="item.icon" :size="18" />
-          <span>{{ t(item.label) }}</span>
+          <span>{{ item.labelText || t(item.label) }}</span>
           <span v-if="item.to === '/admin/builds' && newRequests > 0" class="admin-nav__badge">{{ newRequests }}</span>
         </RouterLink>
       </nav>
@@ -43,7 +43,7 @@
         <button type="button" class="icon-btn admin-menu-btn" :aria-label="t('nav.menu')" @click="menuOpen = true">
           <Icon name="menu" :size="20" />
         </button>
-        <div class="admin-topbar__title">{{ t(route.meta.titleKey || 'admin.dashboard') }}</div>
+        <div class="admin-topbar__title">{{ pageTitle }}</div>
         <div class="admin-topbar__actions">
           <div class="lang" role="group" :aria-label="t('common.language')">
             <button type="button" class="lang__opt" :class="{ 'lang__opt--active': locale === 'ar' }" @click="setLocale('ar')">ع</button>
@@ -67,13 +67,13 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '@/api'
 import { locale, setLocale, t } from '@/i18n'
 import { theme, toggleTheme, toastInfo } from '@/stores/ui'
 import { settings, storeName, loadSettings } from '@/stores/settings'
-import { user, logout } from '@/stores/auth'
+import { user, logout, can, isSuperAdmin, permissions } from '@/stores/auth'
 import Icon from '@/components/Icon.vue'
 
 const route = useRoute()
@@ -82,18 +82,35 @@ const menuOpen = ref(false)
 const newRequests = ref(0)
 
 const items = [
-  { to: '/admin', icon: 'home', label: 'admin.dashboard', exact: true },
-  { to: '/admin/products', icon: 'box', label: 'admin.products' },
-  { to: '/admin/categories', icon: 'grid', label: 'admin.categories' },
-  { to: '/admin/brands', icon: 'tag', label: 'admin.brands' },
-  { to: '/admin/attributes', icon: 'list', label: 'admin.attributes' },
-  { to: '/admin/platforms', icon: 'cpu', label: 'المنصات' },
-  { to: '/admin/builds', icon: 'layers', label: 'admin.builds' },
-  { to: '/admin/orders', icon: 'receipt', label: 'admin.orders' },
-  { to: '/admin/shipping-rates', icon: 'truck', label: 'admin.shipping' },
-  { to: '/admin/settings', icon: 'settings', label: 'admin.settings' },
-  { to: '/admin/users', icon: 'user', label: 'admin.users' },
+  { to: '/admin', icon: 'home', label: 'admin.dashboard', exact: true, perm: '__dashboard__' },
+  { to: '/admin/products', icon: 'box', label: 'admin.products', perm: ['products.view', 'products.edit'] },
+  { to: '/admin/categories', icon: 'grid', label: 'admin.categories', perm: 'categories.manage' },
+  { to: '/admin/brands', icon: 'tag', label: 'admin.brands', perm: 'brands.manage' },
+  { to: '/admin/attributes', icon: 'list', label: 'admin.attributes', perm: 'attributes.manage' },
+  { to: '/admin/platforms', icon: 'cpu', label: 'المنصات', labelText: 'المنصات', perm: 'platforms.manage' },
+  { to: '/admin/builds', icon: 'layers', label: 'admin.builds', perm: 'builds.manage' },
+  { to: '/admin/orders', icon: 'receipt', label: 'admin.orders', perm: 'orders.view' },
+  { to: '/admin/coupons', icon: 'tag', label: 'الكوبونات', labelText: 'الكوبونات', perm: 'coupons.manage' },
+  { to: '/admin/shipping-rates', icon: 'truck', label: 'admin.shipping', perm: 'shipping.manage' },
+  { to: '/admin/settings', icon: 'settings', label: 'admin.settings', perm: 'settings.manage' },
+  { to: '/admin/users', icon: 'user', label: 'admin.users', perm: 'users.manage' },
+  { to: '/admin/roles', icon: 'shield', label: 'الأدوار والصلاحيات', labelText: 'الأدوار والصلاحيات', perm: 'roles.manage' },
 ]
+
+const visibleItems = computed(() => {
+  const perms = permissions.value || []
+  const showDashboard = isSuperAdmin.value || perms.length !== 1
+  return items.filter((item) => {
+    if (item.perm === '__dashboard__') return showDashboard
+    if (Array.isArray(item.perm)) return item.perm.some((p) => can(p))
+    return can(item.perm)
+  })
+})
+
+const pageTitle = computed(() => {
+  if (route.meta.titleKey) return t(route.meta.titleKey)
+  return route.meta.title || t('admin.dashboard')
+})
 
 function isActive(item) {
   if (item.exact) return route.path === item.to
@@ -101,6 +118,7 @@ function isActive(item) {
 }
 
 async function loadCounts() {
+  if (!can('builds.manage')) return
   try {
     const { data } = await api.get('/api/admin/builds', { params: { tab: 'requests', per_page: 1 } })
     newRequests.value = Number(data?.counts?.new_requests || 0)

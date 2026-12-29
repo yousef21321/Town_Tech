@@ -138,6 +138,10 @@
               <span>{{ t('common.subtotal') }}</span>
               <span class="summary__value"><Price :value="order.subtotal_egp" /></span>
             </div>
+            <div v-if="Number(order.discount_amount || 0) > 0" class="summary__row">
+              <span>الخصم <span v-if="order.coupon_code" class="mono text-xs muted">({{ order.coupon_code }})</span></span>
+              <span class="summary__value text-ok">- <Price :value="order.discount_amount" /></span>
+            </div>
             <div class="summary__row">
               <span>{{ t('common.shipping') }}</span>
               <span v-if="order.shipping_pending" class="text-xs muted">{{ t('order.shippingPending') }}</span>
@@ -362,6 +366,9 @@ const whatsappHref = computed(() => {
   lines.push('')
   lines.push('━━━━━━━━━━━━━━━━')
   lines.push(`💰 *المجموع الفرعي:* ${formatMoney(o.subtotal_egp)} ج.م`)
+  if (Number(o.discount_amount || 0) > 0) {
+    lines.push(`🏷️ *الخصم${o.coupon_code ? ' (' + o.coupon_code + ')' : ''}:* -${formatMoney(o.discount_amount)} ج.م`)
+  }
   if (o.shipping_pending) {
     lines.push(`🚚 *الشحن:* يتم تأكيده`)
   } else {

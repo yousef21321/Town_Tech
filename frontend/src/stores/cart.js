@@ -6,6 +6,10 @@ function emptyCart() {
     items: [],
     count: 0,
     subtotal_egp: '0.00',
+    discount_egp: '0.00',
+    coupon_code: null,
+    coupon: null,
+    coupon_error: null,
     shipping_egp: null,
     shipping_pending: false,
     free_shipping: false,
@@ -91,9 +95,29 @@ export async function quoteShipping(governorate) {
     shipping_pending: !!data.shipping_pending,
     free_shipping: !!data.free_shipping,
     subtotal_egp: data.subtotal_egp ?? cart.value.subtotal_egp,
+    discount_egp: data.discount_egp ?? cart.value.discount_egp ?? '0.00',
+    coupon_code: data.coupon_code ?? null,
+    coupon: data.coupon ?? null,
+    coupon_error: data.coupon_error ?? null,
     total_egp: data.total_egp ?? cart.value.total_egp,
     has_price_changes: data.has_price_changes ?? cart.value.has_price_changes,
   }
+  return data
+}
+
+export async function applyCoupon(code, governorate = null) {
+  const payload = { code }
+  if (governorate) payload.governorate = governorate
+  const { data } = await api.post('/api/cart/coupon', payload)
+  setCart(data)
+  return data
+}
+
+export async function removeCoupon(governorate = null) {
+  const params = {}
+  if (governorate) params.governorate = governorate
+  const { data } = await api.delete('/api/cart/coupon', { params })
+  setCart(data)
   return data
 }
 
@@ -110,4 +134,6 @@ export const cartStore = {
   removeCartItem,
   clearCart,
   quoteShipping,
+  applyCoupon,
+  removeCoupon,
 }

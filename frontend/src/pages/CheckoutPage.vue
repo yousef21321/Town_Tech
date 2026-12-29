@@ -121,6 +121,28 @@
               <span>{{ t('common.subtotal') }}</span>
               <span class="summary__value"><Price :value="cart.subtotal_egp" /></span>
             </div>
+
+            <div class="field" style="margin: 8px 0">
+              <label class="label" for="checkout-coupon">كود الخصم</label>
+              <div v-if="cart.coupon_code" class="row row--between" style="gap:8px;align-items:center">
+                <div>
+                  <span class="badge mono">{{ cart.coupon_code }}</span>
+                  <span class="text-xs muted" style="margin-inline-start:8px">{{ cart.coupon?.description || 'تم تطبيق الكوبون' }}</span>
+                </div>
+                <button type="button" class="btn btn--ghost btn--sm" :disabled="couponBusy" @click="removeCouponCode">إزالة</button>
+              </div>
+              <div v-else class="row" style="gap:8px;align-items:flex-start">
+                <input id="checkout-coupon" v-model.trim="couponCode" class="input" type="text" dir="ltr" placeholder="أدخل كود الخصم" @keyup.enter="applyCouponCode" />
+                <button type="button" class="btn btn--outline" :disabled="couponBusy" @click="applyCouponCode">{{ couponBusy ? '...' : 'تطبيق' }}</button>
+              </div>
+              <span v-if="couponError || cart.coupon_error" class="help help--error">{{ couponError || cart.coupon_error }}</span>
+            </div>
+
+            <div v-if="Number(cart.discount_egp || 0) > 0 || cart.coupon?.free_shipping" class="summary__row">
+              <span>الخصم</span>
+              <span class="summary__value text-ok">- <Price :value="cart.discount_egp || '0.00'" /></span>
+            </div>
+
             <div class="summary__row">
               <span>{{ t('common.shipping') }}</span>
               <span v-if="cart.free_shipping" class="summary__value text-ok">{{ t('cart.freeShipping') }}</span>
@@ -170,7 +192,7 @@ import { useRouter } from 'vue-router'
 import api, { apiError, extractErrors, statusOf } from '@/api'
 import { localized, t } from '@/i18n'
 import { loadSettings, loadGovernorates, governorates, settings } from '@/stores/settings'
-import { cart, cartLoaded, refreshCart, quoteShipping, setCart } from '@/stores/cart'
+import { cart, cartLoaded, refreshCart, quoteShipping, setCart, applyCoupon, removeCoupon } from '@/stores/cart'
 import { user, isLoggedIn } from '@/stores/auth'
 import { toastOk, toastError } from '@/stores/ui'
 import { formatMoney } from '@/utils/format'
@@ -186,6 +208,9 @@ const shippingBusy = ref(false)
 const generalError = ref('')
 const errors = reactive({})
 const priceModal = reactive({ open: false, oldTotal: '0.00', newTotal: '0.00' })
+const couponCode = ref(cart.value.coupon_code || '')
+const couponBusy = ref(false)
+const couponError = ref('')
 
 const form = reactive({
   customer_name: '',
@@ -278,11 +303,41 @@ async function onGovernorate() {
   shippingBusy.value = true
   try {
     await quoteShipping(form.governorate)
+    couponCode.value = cart.value.coupon_code || couponCode.value
+    if (cart.value.coupon_error) couponError.value = cart.value.coupon_error
   } catch (e) {
-    // The server will re-validate at checkout; show a gentle message.
     generalError.value = apiError(e, t('errors.generic'))
   } finally {
     shippingBusy.value = false
+  }
+}
+
+async function applyCouponCode() {
+  couponError.value = ''
+  if (!couponCode.value.trim()) { couponError.value = 'اكتب كود الخصم.'; return }
+  couponBusy.value = true
+  try {
+    await applyCoupon(couponCode.value.trim(), form.governorate || null)
+    couponCode.value = cart.value.coupon_code || couponCode.value.trim().toUpperCase()
+    toastOk('تم تطبيق الكوبون.')
+  } catch (e) {
+    couponError.value = apiError(e, 'تعذر تطبيق الكوبون.')
+  } finally {
+    couponBusy.value = false
+  }
+}
+
+async function removeCouponCode() {
+  couponBusy.value = true
+  couponError.value = ''
+  try {
+    await removeCoupon(form.governorate || null)
+    couponCode.value = ''
+    toastOk('تم إزالة الكوبون.')
+  } catch (e) {
+    couponError.value = apiError(e, 'تعذر إزالة الكوبون.')
+  } finally {
+    couponBusy.value = false
   }
 }
 

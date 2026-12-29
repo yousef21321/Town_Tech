@@ -576,7 +576,7 @@ class BuildService
 
     public function partsSnapshot(Build $build): array
     {
-        $build->loadMissing('items.product');
+        $build->loadMissing('items.product.mainCategory', 'items.product.images');
         $parts = [];
         foreach ($build->items as $item) {
             $lineTotal = Money::toPiasters($item->unit_price_egp) * max(1, (int) $item->quantity);
@@ -585,6 +585,7 @@ class BuildService
                 'slot_label_ar' => Presenter::slotLabel($item->slot),
                 'slot_label_en' => Presenter::slotLabel($item->slot, true),
                 'product_id' => $item->product_id,
+                'category_id' => $item->product?->main_category_id,
                 'name' => $item->product?->name ?? 'قطعة محذوفة',
                 'name_en' => $item->product?->name_en,
                 'image' => $item->product?->mainImagePath(),

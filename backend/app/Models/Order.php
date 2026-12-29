@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class Order extends Model
 {
     protected $fillable = [
-        'order_number', 'user_id', 'customer_name', 'phone', 'email', 'governorate',
-        'address', 'notes', 'subtotal_egp', 'shipping_egp', 'total_egp', 'status',
+        'order_number', 'user_id', 'coupon_id', 'coupon_code', 'customer_name', 'phone', 'email', 'governorate',
+        'address', 'notes', 'subtotal_egp', 'shipping_egp', 'discount_amount', 'total_egp', 'status',
         'payment_method', 'payment_status', 'shipping_pending', 'cancelled_reason', 'access_token',
     ];
 
@@ -19,6 +19,7 @@ class Order extends Model
         return [
             'subtotal_egp' => 'decimal:2',
             'shipping_egp' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
             'total_egp' => 'decimal:2',
             'shipping_pending' => 'boolean',
         ];
@@ -32,5 +33,10 @@ class Order extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function coupon()
+    {
+        return $this->belongsTo(Coupon::class);
     }
 }
