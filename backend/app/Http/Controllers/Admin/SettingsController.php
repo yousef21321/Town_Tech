@@ -31,7 +31,7 @@ class SettingsController extends Controller
     {
         $settings = $request->validated()['settings'];
         $allowed = [
-            'store_name', 'store_name_en', 'phone', 'whatsapp', 'address', 'currency',
+            'store_name', 'store_name_en', 'phone', 'whatsapp', 'address', 'address_en', 'currency',
             'free_shipping_threshold', 'minimum_order_value', 'assembly_fee_default',
             'facebook_url', 'instagram_url', 'tiktok_url', 'delivery_note', 'paymob_enabled', 'low_stock_threshold',
         ];

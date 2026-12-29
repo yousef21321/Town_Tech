@@ -42,6 +42,10 @@
               <label class="label" for="s-address">{{ t('admin.storeAddress') }}</label>
               <input id="s-address" v-model.trim="form.address" class="input" type="text" />
             </div>
+            <div class="field field--full">
+              <label class="label" for="s-address-en">{{ t('admin.storeAddressEn') }}</label>
+              <input id="s-address-en" v-model.trim="form.address_en" class="input" type="text" dir="ltr" />
+            </div>
             <div class="field">
               <label class="label" for="s-currency">{{ t('admin.currency') }}</label>
               <input id="s-currency" v-model.trim="form.currency" class="input" type="text" dir="ltr" />
@@ -165,7 +169,7 @@ const paymobConfigured = ref(false)
 const errors = reactive({})
 
 const form = reactive({
-  store_name: '', store_name_en: '', phone: '', whatsapp: '', address: '', currency: 'EGP',
+  store_name: '', store_name_en: '', phone: '', whatsapp: '', address: '', address_en: '', currency: 'EGP',
   delivery_note: '', facebook_url: '', instagram_url: '', tiktok_url: '',
   free_shipping_threshold: '0', minimum_order_value: '0', assembly_fee_default: '300', low_stock_threshold: '5',
   paymob_enabled: false, logo_url: '', hero_image: '', hero_mobile_image: '',
@@ -190,6 +194,7 @@ async function load() {
       phone: str(data.phone),
       whatsapp: str(data.whatsapp),
       address: str(data.address),
+      address_en: str(data.address_en),
       currency: str(data.currency) || 'EGP',
       delivery_note: str(data.delivery_note),
       facebook_url: str(data.facebook_url),
@@ -223,6 +228,7 @@ async function save() {
       phone: form.phone,
       whatsapp: form.whatsapp,
       address: form.address,
+      address_en: form.address_en,
       currency: form.currency,
       free_shipping_threshold: form.free_shipping_threshold === '' ? '0' : form.free_shipping_threshold,
       minimum_order_value: form.minimum_order_value === '' ? '0' : form.minimum_order_value,

@@ -13,7 +13,7 @@
     </span>
     <span class="cat-tile__body">
       <span class="cat-tile__name">{{ localized(category, 'name') }}</span>
-      <span class="cat-tile__count">{{ t('common.productCount', { count: category.products_count ?? 0 }) }}</span>
+      <span class="cat-tile__count">{{ Number(category.products_count) === 1 ? t('common.productCountOne') : t('common.productCount', { count: category.products_count ?? 0 }) }}</span>
     </span>
   </RouterLink>
 </template>

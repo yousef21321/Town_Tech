@@ -139,9 +139,9 @@
           <input v-model.trim="modal.form.description" class="input" type="text" />
         </label>
 
-        <label class="field" style="display:flex;align-items:center;gap:8px">
+        <label class="check-row field--full">
           <input type="checkbox" v-model="modal.form.is_active" />
-          <span>مفعّل</span>
+          <span>{{ t('admin.couponActive') }}</span>
         </label>
 
         <div v-if="modal.form.applies_to === 'categories'" class="field">

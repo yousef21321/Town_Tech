@@ -36,7 +36,7 @@
           <div class="card__body stack stack--sm">
             <span class="compat__icon"><Icon name="map-pin" :size="22" /></span>
             <h2 class="h4 mb-0">{{ t('contact.address') }}</h2>
-            <p class="text-sm muted mb-0">{{ settings.address || '—' }}</p>
+            <p class="text-sm muted mb-0">{{ locale === 'en' ? (settings.address_en || '—') : (settings.address || '—') }}</p>
             <a v-if="settings.phone" class="btn btn--primary btn--sm" :href="`tel:${digitsPhone(settings.phone)}`">
               <Icon name="phone" :size="18" />
               {{ t('contact.callCta') }}
@@ -63,6 +63,7 @@
 
 <script setup>
 import { onMounted } from 'vue'
+import { locale } from '@/i18n'
 import { t } from '@/i18n'
 import { settings, whatsappUrl, digitsPhone, loadSettings } from '@/stores/settings'
 import Icon from '@/components/Icon.vue'

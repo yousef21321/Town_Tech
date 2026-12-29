@@ -1,0 +1,9 @@
+Options -MultiViews
+RewriteEngine On
+
+# Keep the sitemap on the public domain while the API generates its XML.
+RewriteRule ^sitemap\.xml$ og-share.php?resource=sitemap [L,QSA]
+
+# Serve server-rendered metadata to link preview bots; normal visitors get the SPA.
+RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|pinterest|redditbot|tiktok) [NC]
+RewriteRule ^(products|product|categories|category|builds)/([A-Za-z0-9_-]+)/?$ og-share.php?path=/$1/$2 [L,QSA]

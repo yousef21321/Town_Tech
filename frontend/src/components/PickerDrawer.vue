@@ -81,10 +81,10 @@
               <span class="pick-row__prices">
                 <Price class="pick-row__price" :value="item.build_price_egp ?? item.price_egp" size="sm" />
                 <span v-if="currentPrice !== null" class="text-xs muted">
-                  {{ priceDelta(item) > 0 ? '+' : priceDelta(item) < 0 ? '−' : '' }}{{ formatMoney(Math.abs(priceDelta(item))) }} {{ t('common.currency') }}
+                  {{ priceDelta(item) > 0 ? '+' : priceDelta(item) < 0 ? '−' : '' }}<Price :value="Math.abs(priceDelta(item))" size="sm" />
                 </span>
                 <span v-if="Number(item.price_egp) > Number(item.build_price_egp ?? item.price_egp)" class="text-xs muted">
-                  {{ t('product.regularPrice') }} <span class="num">{{ formatMoney(item.price_egp) }}</span>
+                  {{ t('product.regularPrice') }} <Price :value="item.price_egp" old size="sm" />
                 </span>
               </span>
             </button>
@@ -110,7 +110,6 @@ import api, { apiError } from '@/api'
 import { localized, t } from '@/i18n'
 import { assetUrl } from '@/utils/assetUrl'
 import Price from './Price.vue'
-import { formatMoney } from '@/utils/format'
 import EmptyState from './EmptyState.vue'
 import Icon from './Icon.vue'
 

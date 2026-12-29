@@ -24,7 +24,7 @@
       <div class="card mb-4">
         <div class="card__body stack stack--sm">
           <div class="row">
-            <button type="button" class="chip" :aria-pressed="!filters.platform" @click="setPlatform('')">كل المنصات</button>
+            <button type="button" class="chip" :aria-pressed="!filters.platform" @click="setPlatform('')">{{ t('builds.allPlatforms') }}</button>
             <button type="button" class="chip" :aria-pressed="filters.platform === 'amd'" @click="setPlatform('amd')">Ryzen (AMD)</button>
             <button type="button" class="chip" :aria-pressed="filters.platform === 'intel'" @click="setPlatform('intel')">Intel</button>
           </div>

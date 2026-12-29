@@ -71,6 +71,14 @@
               <span class="help">{{ t('admin.buildPlatformHelp') }}</span>
               <span v-if="errors.platform" class="help help--error">{{ errors.platform }}</span>
             </div>
+            <div v-if="detail && detail.status !== 'custom'" class="field">
+              <label class="label" for="b-status">{{ t('common.status') }}</label>
+              <select id="b-status" v-model="form.status" class="select" :class="{ 'input--error': errors.status }">
+                <option value="draft">{{ t('status.draft') }}</option>
+                <option value="published">{{ t('status.published') }}</option>
+              </select>
+              <span v-if="errors.status" class="help help--error">{{ errors.status }}</span>
+            </div>
 
             <div class="field">
               <label class="label" for="b-use">{{ t('admin.useCase') }} <span class="text-danger">*</span></label>
@@ -118,7 +126,7 @@
           <div class="form-actions">
             <button type="submit" class="btn btn--primary" :disabled="saving">
               <Icon name="check" :size="18" />
-              {{ saving ? t('common.saving') : (isNew ? t('common.create') : (t('admin.buildSaveDraft'))) }}
+              {{ saving ? t('common.saving') : (isNew ? t('common.create') : (detail?.status === 'custom' ? t('common.save') : (form.status === 'published' ? t('admin.buildPublish') : t('admin.buildSaveDraft')))) }}
             </button>
           </div>
         </div>
@@ -393,7 +401,7 @@ const picker = reactive({ open: false, slot: '', label: '', current: null })
 const isNew = computed(() => !route.params.id)
 
 const form = reactive({
-  name: '', name_en: '', slug: '', description: '', description_en: '', platform: '', use_case: 'gaming',
+  name: '', name_en: '', slug: '', description: '', description_en: '', platform: '', status: 'draft', use_case: 'gaming',
   assembly_fee_egp: '0', discount_egp: '0', is_featured: false, sort_order: '0',
 })
 
@@ -432,7 +440,7 @@ const isDirty = computed(() => {
 function snapshot() {
   return {
     name: form.name, name_en: form.name_en, slug: form.slug, description: form.description, description_en: form.description_en,
-    platform: form.platform,
+    platform: form.platform, status: form.status,
     use_case: form.use_case, assembly_fee_egp: String(form.assembly_fee_egp),
     discount_egp: String(form.discount_egp), is_featured: !!form.is_featured,
     sort_order: String(form.sort_order),
@@ -458,6 +466,7 @@ function fillForm(data) {
     description: data.description || '',
     description_en: data.description_en || '',
     platform: data.platform || '',
+    status: data.status || 'draft',
     use_case: data.use_case || 'gaming',
     assembly_fee_egp: String(Number(data.assembly_fee_egp ?? 0)),
     discount_egp: String(Number(data.discount_egp ?? 0)),
@@ -557,6 +566,7 @@ async function saveBasics() {
       description: form.description || null,
       description_en: form.description_en || null,
       platform: form.platform || null,
+      status: detail.value?.status === 'custom' ? undefined : (form.status || 'draft'),
       confirm_platform_change: true,
       use_case: form.use_case,
       assembly_fee_egp: form.assembly_fee_egp === '' ? 0 : form.assembly_fee_egp,

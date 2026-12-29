@@ -51,7 +51,7 @@ class BuildRequest extends FormRequest
             'platform' => ['required', 'string', 'max:50', Rule::in($this->allowedBuildPlatformSlugs())],
             'image' => ['nullable', 'file', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
             'use_case' => ['required', Rule::in(['gaming', 'office', 'design', 'streaming', 'budget', 'other'])],
-            'status' => ['required', Rule::in(['draft', 'published'])],
+            'status' => [$this->isMethod('POST') ? 'required' : 'sometimes', Rule::in(['draft', 'published'])],
             'assembly_fee_egp' => ['required', 'numeric', 'min:0', 'max:99999999'],
             'discount_egp' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'is_featured' => ['boolean'],

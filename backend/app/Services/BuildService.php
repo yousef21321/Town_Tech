@@ -795,7 +795,7 @@ class BuildService
                 continue;
             }
             $out[] = array_merge(Presenter::productCard($candidate), [
-                'build_price_egp' => Money::decimal($this->itemPricePiasters($candidate)),
+                'build_price_egp' => Money::fromPiasters($this->itemPricePiasters($candidate)),
                 'attributes_summary' => collect($candidate->attributeMap())->take(4)->map(fn ($v, $k) => $k.': '.$v)->values()->all(),
             ]);
         }

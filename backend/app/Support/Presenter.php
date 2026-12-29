@@ -15,6 +15,7 @@ use App\Models\ProductType;
 use App\Models\ProductVariant;
 use App\Models\ShippingRate;
 use App\Services\ImageService;
+use Illuminate\Support\Facades\Storage;
 
 class Presenter
 {
@@ -276,6 +277,13 @@ class Presenter
     {
         $b->loadMissing(['items.product.images', 'items.product.brand', 'items.product.mainCategory']);
         $partsCount = $b->items->sum('quantity');
+        $imagePath = $b->image_path;
+        if ($imagePath && ! Storage::disk('public')->exists($imagePath)) {
+            $imagePath = null;
+        }
+        if (! $imagePath) {
+            $imagePath = $b->items->first(fn ($item) => $item->product?->mainImagePath())?->product?->mainImagePath();
+        }
         $data = array_merge([
             'id' => $b->id,
             'name' => $b->name,
@@ -292,7 +300,7 @@ class Presenter
             'is_featured' => (bool) $b->is_featured,
             'parts_count' => (int) $partsCount,
             'parts_rows' => $b->items->count(),
-        ], self::img($b->image_path));
+        ], self::img($imagePath));
 
         if ($withAdmin) {
             $data = array_merge($data, [

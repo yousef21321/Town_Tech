@@ -20,6 +20,7 @@ use App\Support\Presenter;
 use App\Support\Slug;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class BuildController extends Controller
@@ -92,7 +93,7 @@ class BuildController extends Controller
             'description_en' => $data['description_en'] ?? null,
             'platform' => $data['platform'],
             'use_case' => $data['use_case'],
-            'status' => 'draft',
+            'status' => $data['status'] ?? 'draft',
             'assembly_fee_egp' => Money::decimal($data['assembly_fee_egp'] ?? Setting::get('assembly_fee_default', '0')),
             'discount_egp' => Money::decimal($data['discount_egp'] ?? 0),
             'total_egp' => '0.00',
@@ -112,6 +113,7 @@ class BuildController extends Controller
     public function update(BuildRequest $request, Build $build): JsonResponse
     {
         $data = $request->validated();
+        return DB::transaction(function () use ($request, $build, $data): JsonResponse {
         $newPlatform = $data['platform'];
         if ($build->platform && $build->platform !== $newPlatform) {
             $locked = $build->items()->whereIn('slot', ['cpu', 'motherboard'])->exists();
@@ -130,6 +132,7 @@ class BuildController extends Controller
             'description' => $data['description'] ?? null,
             'description_en' => $data['description_en'] ?? null,
             'platform' => $newPlatform,
+            'status' => $data['status'] ?? $build->status,
             'use_case' => $data['use_case'],
             'assembly_fee_egp' => Money::decimal($data['assembly_fee_egp'] ?? 0),
             'discount_egp' => Money::decimal($data['discount_egp'] ?? 0),
@@ -141,17 +144,22 @@ class BuildController extends Controller
         }
         $build->update($payload);
         $this->builds->recompute($build);
+        if ($build->status === 'published') {
+            $build = $this->builds->publish($build->fresh());
+        }
 
         return response()->json($this->builds->adminDetail($build));
+        });
     }
 
     public function destroy(Build $build): JsonResponse
     {
-        if ($build->image_path) {
-            $this->images->delete($build->image_path);
-        }
+        $imagePath = $build->image_path;
         $build->items()->delete();
         $build->delete();
+        if ($imagePath) {
+            $this->images->delete($imagePath);
+        }
         return response()->json(['message' => 'تم حذف التجميعة.']);
     }
 
@@ -176,11 +184,12 @@ class BuildController extends Controller
 
     public function uploadImage(ImageUploadRequest $request, Build $build): JsonResponse
     {
-        if ($build->image_path) {
-            $this->images->delete($build->image_path);
-        }
+        $oldPath = $build->image_path;
         $path = $this->images->store($request->file('image'), 'builds');
         $build->update(['image_path' => $path]);
+        if ($oldPath && $oldPath !== $path) {
+            $this->images->delete($oldPath);
+        }
         return response()->json(Presenter::buildCard($build->fresh(), true));
     }
 

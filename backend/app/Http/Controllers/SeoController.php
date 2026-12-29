@@ -91,6 +91,9 @@ class SeoController extends Controller
         if ($build) {
             $store = (string) Setting::get('store_name', 'تاون تك');
             $imgPath = $build->image_path;
+            if ($imgPath && ! Storage::disk('public')->exists($imgPath)) {
+                $imgPath = null;
+            }
             if (! $imgPath) {
                 foreach ($build->items as $item) {
                     if ($item->product?->mainImagePath()) {

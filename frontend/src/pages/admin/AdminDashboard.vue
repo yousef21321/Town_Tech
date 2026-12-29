@@ -37,8 +37,8 @@
           <span class="stat-card__value num">{{ data.pending_orders }}</span>
           <span class="stat-card__hint">{{ t('admin.manageOrders') }}</span>
         </RouterLink>
-        <RouterLink class="stat-card stat-card--accent" to="/admin/builds?tab=requests">
-          <span class="stat-card__label">{{ t('admin.pendingRequests') }}</span>
+        <RouterLink class="stat-card stat-card--accent" to="/admin/builds?tab=requests&request_status=new">
+          <span class="stat-card__label">{{ t('admin.newRequestsAllTime') }}</span>
           <span class="stat-card__value num">{{ data.pending_build_requests }}</span>
           <span class="stat-card__hint">{{ t('admin.viewRequests') }}</span>
         </RouterLink>
