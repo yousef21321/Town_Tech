@@ -67,7 +67,7 @@
 
           <div class="row">
             <span v-if="!product.in_stock" class="text-sm text-danger">{{ t('product.outOfStock') }}</span>
-            <span v-else-if="totalStock <= 3" class="text-sm text-warn">{{ t('product.lowStock', { count: totalStock }) }}</span>
+            <span v-else-if="totalStock <= Number(settings.low_stock_threshold ?? 5)" class="text-sm text-warn">{{ t('product.lowStock', { count: totalStock }) }}</span>
             <span v-else class="text-sm text-ok">{{ t('product.inStock') }}</span>
             <span v-if="percent" class="text-sm text-warn">{{ t('product.discount', { percent }) }}</span>
             <span v-else-if="product.can_build" class="text-sm text-accent">{{ t('product.buildable') }}</span>
@@ -131,7 +131,16 @@
               <Icon name="wrench" :size="18" />
               {{ t('product.addToBuild') }}
             </button>
+            <button type="button" class="btn btn--outline btn--lg" :aria-pressed="compared" @click="compareProduct">{{ compared ? t('compare.remove') : t('compare.add') }}</button>
           </div>
+
+          <form v-if="!product.in_stock" class="card" @submit.prevent="requestRestock">
+            <div class="card__body stack stack--sm">
+              <label class="label" for="restock-contact">{{ t('product.backInStock') }}</label>
+              <div class="row"><input id="restock-contact" v-model.trim="restockContact" class="input" :placeholder="t('product.backInStockContact')" autocomplete="on" required /><button type="submit" class="btn btn--outline" :disabled="restockBusy || restockSent">{{ restockBusy ? t('common.saving') : t(restockSent ? 'product.backInStockSent' : 'product.backInStockSubmit') }}</button></div>
+              <div v-if="restockError" class="help help--error" role="alert">{{ restockError }}</div>
+            </div>
+          </form>
 
           <div class="card">
             <div class="card__body stack stack--sm">
@@ -153,6 +162,11 @@
           </div>
         </div>
       </div>
+
+      <section v-if="localized(product, 'why')" class="section section--tight">
+        <div class="section-head"><h2>{{ t('product.whyChoose') }}</h2></div>
+        <div class="prose"><p v-for="(para, idx) in localized(product, 'why').split(/\n+/).filter(Boolean)" :key="idx">{{ para }}</p></div>
+      </section>
 
       <section class="section section--tight">
         <div class="section-head"><h2>{{ t('product.specs') }}</h2></div>
@@ -196,15 +210,29 @@
         </div>
       </section>
 
-      <section v-if="product.related?.length" class="section section--tight">
+      <section v-if="product.gaming_estimates?.length" class="section section--tight">
+        <div class="section-head"><h2>{{ t('product.performanceEstimates') }}</h2></div>
+        <div class="card"><div class="card__body table-wrap">
+          <table class="table table--dense"><thead><tr><th>{{ t('product.game') }}</th><th>1080p</th><th>1440p</th><th>1440p High</th></tr></thead>
+            <tbody><tr v-for="(estimate, idx) in product.gaming_estimates" :key="idx"><td>{{ locale === 'en' && estimate.game_en ? estimate.game_en : estimate.game_ar }}</td><td>{{ estimate.fps_1080p || '—' }}</td><td>{{ estimate.fps_1440p || '—' }}</td><td>{{ estimate.fps_1440p_high || '—' }}</td></tr></tbody>
+          </table>
+        </div><p class="help mb-0 px-4 pb-4">{{ t('product.estimateDisclaimer') }}</p></div>
+      </section>
+
+      <section v-if="recentProducts.length" class="section section--tight">
+        <div class="section-head"><div><h2>{{ t('product.recentlyViewed') }}</h2></div></div>
+        <div class="grid grid--products"><ProductCard v-for="item in recentProducts" :key="item.id" :product="item" /></div>
+      </section>
+
+      <section v-if="product.complementary?.length" class="section section--tight">
         <div class="section-head">
           <div>
-            <h2>{{ t('product.relatedTitle') }}</h2>
-            <p>{{ t('product.relatedSub') }}</p>
+            <h2>{{ t('product.complementaryTitle') }}</h2>
+            <p>{{ t('product.complementarySub') }}</p>
           </div>
         </div>
         <div class="grid grid--products">
-          <ProductCard v-for="rel in product.related" :key="rel.id" :product="rel" />
+          <ProductCard v-for="rel in product.complementary" :key="rel.id" :product="rel" />
         </div>
       </section>
     </div>
@@ -220,8 +248,9 @@ import { assetUrl } from '@/utils/assetUrl'
 import { formatMoney, discountPercent } from '@/utils/format'
 import { addProductToCart } from '@/stores/cart'
 import { setSlot, evaluateProduct, selection, buildPlatform, setPlatform } from '@/stores/build'
-import { confirmDialog } from '@/stores/ui'
-import { toastOk, toastError } from '@/stores/ui'
+import { confirmDialog, toastOk, toastError, toastInfo } from '@/stores/ui'
+import { settings } from '@/stores/settings'
+import { isCompared, toggleCompare } from '@/stores/compare'
 import Price from '@/components/Price.vue'
 import QtyStepper from '@/components/QtyStepper.vue'
 import Icon from '@/components/Icon.vue'
@@ -238,6 +267,11 @@ const variantId = ref(null)
 const quantity = ref(1)
 const adding = ref(false)
 const compat = ref({ state: 'na', hard: [], soft: [] })
+const recentProducts = ref([])
+const restockContact = ref('')
+const restockBusy = ref(false)
+const restockSent = ref(false)
+const restockError = ref('')
 
 const name = computed(() => localized(product.value, 'name'))
 const images = computed(() => {
@@ -268,6 +302,7 @@ const totalStock = computed(() => {
 })
 const percent = computed(() => (product.value?.compare_at_price_egp ? discountPercent(displayPrice.value, product.value.compare_at_price_egp) : 0))
 const hasCompare = computed(() => percent.value > 0)
+const compared = computed(() => product.value ? isCompared(product.value.id) : false)
 const hasBuildPrice = computed(() => product.value?.can_build && product.value?.build_price_egp && Number(product.value.build_price_egp) !== Number(product.value.price_egp))
 const canAdd = computed(() => !!product.value?.in_stock && totalStock.value > 0)
 
@@ -298,12 +333,14 @@ async function runCompat() {
 async function load() {
   loading.value = true
   product.value = null
+  restockSent.value = false; restockContact.value = ''; restockError.value = ''
   imageIndex.value = 0
   variantId.value = null
   quantity.value = 1
   try {
     const { data } = await api.get(`/api/products/${route.params.slug}`)
     product.value = data
+    updateRecentlyViewed(data)
     const firstActive = (data.variants || []).find((v) => v.is_active && v.stock_quantity > 0)
     if ((data.variants || []).length) variantId.value = firstActive?.id ?? null
     if (data.id) runCompat()
@@ -312,6 +349,17 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function updateRecentlyViewed(current) {
+  try {
+    const saved = JSON.parse(localStorage.getItem('tt_recent_products') || '[]')
+    const previous = Array.isArray(saved) ? saved : []
+    const usable = previous.filter((item) => item && Number(item.id) !== Number(current.id) && item.in_stock)
+    recentProducts.value = usable.slice(0, 6)
+    const snapshot = { id: current.id, slug: current.slug, name: current.name, name_en: current.name_en, price_egp: current.price_egp, build_price_egp: current.build_price_egp, compare_at_price_egp: current.compare_at_price_egp, stock_quantity: current.stock_quantity, in_stock: current.in_stock, can_build: current.can_build, build_slot: current.build_slot, image: current.image, image_thumb: current.image_thumb, category: current.category, brand: current.brand }
+    localStorage.setItem('tt_recent_products', JSON.stringify([snapshot, ...usable].slice(0, 6)))
+  } catch (e) { recentProducts.value = [] }
 }
 
 async function addToCart() {
@@ -325,6 +373,16 @@ async function addToCart() {
   } finally {
     adding.value = false
   }
+}
+
+async function requestRestock() {
+  if (!product.value || restockBusy.value || !restockContact.value) return
+  restockBusy.value = true; restockError.value = ''
+  try {
+    await api.post('/api/products/back-in-stock', { product_id: product.value.id, contact: restockContact.value })
+    restockSent.value = true; toastOk(t('product.backInStockSent'))
+  } catch (e) { restockError.value = e?.response?.data?.code === 'invalid_contact' ? t('product.backInStockInvalid') : apiError(e, t('errors.generic')) }
+  finally { restockBusy.value = false }
 }
 
 async function addToBuild() {
@@ -357,6 +415,13 @@ async function addToBuild() {
 
   await setSlot(slot, p, 1)
   router.push('/build')
+}
+
+function compareProduct() {
+  if (!product.value) return
+  const result = toggleCompare(product.value)
+  if (!result.ok) toastError(t(result.reason === 'category' ? 'compare.sameCategory' : 'compare.limit'))
+  else toastInfo(t(result.removed ? 'compare.removed' : 'compare.added'))
 }
 
 watch(() => route.params.slug, (slug, old) => {

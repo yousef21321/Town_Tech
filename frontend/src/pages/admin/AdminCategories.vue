@@ -99,6 +99,10 @@
           <label class="label" for="cat-desc">{{ t('admin.description') }} <span class="label__opt">{{ t('common.optional') }}</span></label>
           <textarea id="cat-desc" v-model.trim="form.description" class="textarea" rows="2"></textarea>
         </div>
+        <div class="field field--full"><label class="label" for="cat-intro-ar">{{ t('admin.categoryIntroAr') }}</label><textarea id="cat-intro-ar" v-model.trim="form.intro_ar" class="textarea" rows="3"></textarea></div>
+        <div class="field field--full"><label class="label" for="cat-intro-en">{{ t('admin.categoryIntroEn') }}</label><textarea id="cat-intro-en" v-model.trim="form.intro_en" class="textarea" rows="3" dir="ltr"></textarea></div>
+        <div class="field field--full"><label class="label" for="cat-faq-ar">{{ t('admin.categoryFaqAr') }}</label><textarea id="cat-faq-ar" v-model="form.faq_ar" class="textarea" rows="4" :placeholder="t('admin.categoryFaqHelp')"></textarea></div>
+        <div class="field field--full"><label class="label" for="cat-faq-en">{{ t('admin.categoryFaqEn') }}</label><textarea id="cat-faq-en" v-model="form.faq_en" class="textarea" rows="4" dir="ltr" :placeholder="t('admin.categoryFaqHelp')"></textarea></div>
         <label class="check-row field--full">
           <input v-model="form.is_active" type="checkbox" />
           <span class="text-sm">{{ t('admin.active') }}</span>
@@ -233,7 +237,7 @@ const saving = ref(false)
 const imageBusy = ref(false)
 const generalError = ref('')
 const errors = reactive({})
-const form = reactive({ name: '', name_en: '', slug: '', description: '', is_active: true, sort_order: '0' })
+const form = reactive({ name: '', name_en: '', slug: '', description: '', intro_ar: '', intro_en: '', faq_ar: '', faq_en: '', is_active: true, sort_order: '0' })
 
 const typeForm = reactive({ open: false, id: null, name: '', name_en: '', is_active: true, sort_order: '0' })
 const typeErrors = reactive({ name: '' })
@@ -263,7 +267,7 @@ async function load() {
 
 function openCreate() {
   editing.value = null
-  Object.assign(form, { name: '', name_en: '', slug: '', description: '', is_active: true, sort_order: '0' })
+  Object.assign(form, { name: '', name_en: '', slug: '', description: '', intro_ar: '', intro_en: '', faq_ar: '', faq_en: '', is_active: true, sort_order: '0' })
   clearErrors()
   typeForm.open = false
   formOpen.value = true
@@ -276,6 +280,10 @@ function openEdit(cat) {
     name_en: cat.name_en || '',
     slug: cat.slug || '',
     description: cat.description || '',
+    intro_ar: cat.intro_ar || '',
+    intro_en: cat.intro_en || '',
+    faq_ar: (cat.faqs || []).map((faq) => `${faq.question_ar || ''} | ${faq.answer_ar || ''}`).join('\n'),
+    faq_en: (cat.faqs || []).map((faq) => `${faq.question_en || ''} | ${faq.answer_en || ''}`).join('\n'),
     is_active: cat.is_active !== false,
     sort_order: String(cat.sort_order ?? 0),
   })
@@ -292,11 +300,18 @@ function closeForm() {
 }
 
 function payload() {
+  const parseFaq = (value) => String(value || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => { const [question = '', ...answer] = line.split('|'); return { question: question.trim(), answer: answer.join('|').trim() } })
+  const arFaqs = parseFaq(form.faq_ar)
+  const enFaqs = parseFaq(form.faq_en)
+  const faq_json = arFaqs.map((faq, index) => ({ question_ar: faq.question, answer_ar: faq.answer, question_en: enFaqs[index]?.question || null, answer_en: enFaqs[index]?.answer || null })).filter((faq) => faq.question_ar && faq.answer_ar)
   return {
     name: form.name,
     name_en: form.name_en || null,
     slug: form.slug || null,
     description: form.description || null,
+    intro_ar: form.intro_ar || null,
+    intro_en: form.intro_en || null,
+    faq_json,
     is_active: !!form.is_active,
     sort_order: Number(form.sort_order || 0),
   }

@@ -7,12 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 class MainCategory extends Model
 {
     protected $fillable = [
-        'name', 'name_en', 'slug', 'description', 'image_url', 'is_active', 'sort_order',
+        'name', 'name_en', 'slug', 'description', 'intro_ar', 'intro_en', 'faq_json', 'image_url', 'is_active', 'sort_order',
     ];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'sort_order' => 'integer'];
+        return ['is_active' => 'boolean', 'sort_order' => 'integer', 'faq_json' => 'array'];
     }
 
     public function products()

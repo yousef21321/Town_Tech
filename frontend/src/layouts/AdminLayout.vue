@@ -87,14 +87,15 @@ const items = [
   { to: '/admin/categories', icon: 'grid', label: 'admin.categories', perm: 'categories.manage' },
   { to: '/admin/brands', icon: 'tag', label: 'admin.brands', perm: 'brands.manage' },
   { to: '/admin/attributes', icon: 'list', label: 'admin.attributes', perm: 'attributes.manage' },
-  { to: '/admin/platforms', icon: 'cpu', label: 'المنصات', labelText: 'المنصات', perm: 'platforms.manage' },
+  { to: '/admin/platforms', icon: 'cpu', label: 'admin.platforms', perm: 'platforms.manage' },
   { to: '/admin/builds', icon: 'layers', label: 'admin.builds', perm: 'builds.manage' },
   { to: '/admin/orders', icon: 'receipt', label: 'admin.orders', perm: 'orders.view' },
-  { to: '/admin/coupons', icon: 'tag', label: 'الكوبونات', labelText: 'الكوبونات', perm: 'coupons.manage' },
+  { to: '/admin/coupons', icon: 'tag', label: 'admin.coupons', perm: 'coupons.manage' },
   { to: '/admin/shipping-rates', icon: 'truck', label: 'admin.shipping', perm: 'shipping.manage' },
   { to: '/admin/settings', icon: 'settings', label: 'admin.settings', perm: 'settings.manage' },
+  { to: '/admin/back-in-stock', icon: 'box', label: 'admin.stockRequests', perm: 'settings.manage' },
   { to: '/admin/users', icon: 'user', label: 'admin.users', perm: 'users.manage' },
-  { to: '/admin/roles', icon: 'shield', label: 'الأدوار والصلاحيات', labelText: 'الأدوار والصلاحيات', perm: 'roles.manage' },
+  { to: '/admin/roles', icon: 'shield', label: 'admin.roles', perm: 'roles.manage' },
 ]
 
 const visibleItems = computed(() => {

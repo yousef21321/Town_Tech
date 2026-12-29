@@ -13,6 +13,22 @@ use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
+    public function compare(Request $request): JsonResponse
+    {
+        $ids = $request->input('ids', []);
+        $ids = is_array($ids) ? $ids : explode(',', (string) $ids);
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn ($id) => $id > 0)));
+        if (count($ids) < 2 || count($ids) > 4) {
+            return response()->json(['message' => 'Choose between two and four products.'], 422);
+        }
+        $products = Product::published()->whereIn('id', $ids)->with(['brand', 'mainCategory', 'productType', 'images', 'variants', 'attributeValues.attribute'])->get();
+        if ($products->count() !== count($ids) || $products->pluck('main_category_id')->unique()->count() !== 1) {
+            return response()->json(['message' => 'Products must be available and belong to the same category.'], 422);
+        }
+        $byId = $products->keyBy('id');
+        return response()->json(['products' => array_map(fn ($id) => Presenter::productDetail($byId[$id]), $ids)]);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $query = Product::published()->with(['brand', 'mainCategory', 'images']);

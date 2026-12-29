@@ -60,10 +60,10 @@
             </div>
             <div class="build__rows">
               <div
-                v-for="(item, idx) in build.items"
-                :key="item.id"
+                v-for="(item, idx) in configuredItems"
+                :key="item.slot"
                 class="build-row"
-                style="--build-cols: 24px 44px minmax(0, 1fr) auto"
+                style="--build-cols: 24px 44px minmax(0, 1fr) auto auto"
               >
                 <span class="build-row__idx">{{ String(idx + 1).padStart(2, '0') }}</span>
                 <span class="build-row__thumb">
@@ -81,6 +81,7 @@
                 <span class="build-row__price">
                   <Price :value="item.line_total_egp ?? (Number(item.unit_price_egp) * Number(item.quantity || 1))" size="sm" />
                 </span>
+                  <button type="button" class="btn btn--outline btn--sm" @click="openAlternatives(item)">{{ t('builds.changePart') }}</button>
               </div>
             </div>
             <div class="build__total">
@@ -88,7 +89,7 @@
                 <div class="build__total-label">{{ t('builds.total') }}</div>
                 <div class="build__total-note">{{ t('builds.warrantyNote') }}</div>
               </div>
-              <Price :value="build.summary?.total_egp ?? build.total_egp" size="lg" />
+              <Price :value="summary.total_egp" size="lg" />
             </div>
           </section>
         </div>
@@ -135,6 +136,8 @@
         </aside>
       </div>
 
+      <div v-if="configNotice" class="alert alert--info" role="status">{{ t('builds.configFallback') }}</div>
+
       <div class="build-bar">
         <div>
           <div class="build__total-note">{{ t('builds.total') }}</div>
@@ -146,31 +149,49 @@
         </button>
       </div>
     </div>
+
+    <PickerDrawer
+      :open="picker.open"
+      :slot="picker.slot"
+      :slot-label="picker.label"
+      :selection="selectionPayload"
+      :current="picker.current"
+      :current-price="picker.currentPrice"
+      :platform="build?.platform || ''"
+      @close="picker.open = false"
+      @choose="choosePart"
+    />
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import api, { apiError } from '@/api'
 import { localized, t } from '@/i18n'
 import { assetUrl } from '@/utils/assetUrl'
-import { addBuildToCart } from '@/stores/cart'
-import { toastOk, toastError } from '@/stores/ui'
+import { setCart, removeCartItem } from '@/stores/cart'
+import { toastOk, toastError, confirmDialog } from '@/stores/ui'
 import Price from '@/components/Price.vue'
 import Icon from '@/components/Icon.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import PickerDrawer from '@/components/PickerDrawer.vue'
 
 const route = useRoute()
+const router = useRouter()
 
 const loading = ref(true)
 const adding = ref(false)
 const build = ref(null)
+const configuredItems = ref([])
+const configNotice = ref(false)
+const picker = reactive({ open: false, slot: '', label: '', current: null, currentPrice: null })
+const selectionPayload = computed(() => Object.fromEntries(configuredItems.value.map((item) => [item.slot, { product_id: item.product_id, quantity: item.quantity || 1 }])))
 const summary = reactive({ parts_subtotal_egp: '0.00', assembly_fee_egp: '0.00', discount_egp: '0.00', total_egp: '0.00' })
 
 const image = computed(() => assetUrl(build.value?.image || build.value?.image_thumb))
 const inStock = computed(() => {
-  const items = build.value?.items || []
+  const items = configuredItems.value
   return items.length > 0 && items.every((it) => Number(it.stock_quantity ?? 1) >= Number(it.quantity || 1))
 })
 const useCaseLabel = computed(() => {
@@ -182,15 +203,25 @@ const useCaseLabel = computed(() => {
 async function load() {
   loading.value = true
   build.value = null
+  configuredItems.value = []
   try {
     const { data } = await api.get(`/api/builds/${route.params.slug}`)
     build.value = data
-    Object.assign(summary, {
-      parts_subtotal_egp: data.summary?.parts_subtotal_egp ?? '0.00',
-      assembly_fee_egp: data.summary?.assembly_fee_egp ?? '0.00',
-      discount_egp: data.summary?.discount_egp ?? '0.00',
-      total_egp: data.summary?.total_egp ?? data.total_egp ?? '0.00',
-    })
+    configuredItems.value = (data.items || []).map((item) => ({ ...item, slot: item.slot, product_id: item.product_id, build_price_egp: item.unit_price_egp }))
+    configNotice.value = false
+    const ids = typeof route.query.parts === 'string' ? route.query.parts.split(',').map(Number) : null
+    if (ids) {
+      const validShape = ids.length === configuredItems.value.length && ids.every((id) => Number.isInteger(id) && id > 0)
+      if (validShape) {
+        const requested = configuredItems.value.map((item, i) => ({ ...item, product_id: ids[i] }))
+        if (await previewSelection(requested)) configuredItems.value = requested
+        else configNotice.value = true
+      } else configNotice.value = true
+    }
+    const result = await previewSelection(configuredItems.value)
+    if (result) configuredItems.value = result.items
+    else configNotice.value = true
+    syncSummary(result)
   } catch (e) {
     build.value = null
   } finally {
@@ -198,11 +229,67 @@ async function load() {
   }
 }
 
+function syncSummary(preview = null) {
+  const source = preview || build.value?.summary || {}
+  Object.assign(summary, {
+    parts_subtotal_egp: source.parts_subtotal_egp ?? '0.00',
+    assembly_fee_egp: source.assembly_fee_egp ?? '0.00',
+    discount_egp: source.discount_egp ?? '0.00',
+    total_egp: source.total_egp ?? build.value?.total_egp ?? '0.00',
+  })
+}
+
+async function previewSelection(items) {
+  try {
+    const { data } = await api.post('/api/build/preview', {
+      platform: build.value?.platform,
+      items: Object.fromEntries(items.map((item) => [item.slot, { product_id: item.product_id, quantity: item.quantity || 1 }])),
+    })
+    if (!data.can_add_to_cart) return null
+    return data
+  } catch (e) {
+    return null
+  }
+}
+
+function openAlternatives(item) {
+  picker.slot = item.slot
+  picker.label = localized(item, 'slot_label')
+  picker.current = Number(item.product_id)
+  picker.currentPrice = item.build_price_egp ?? item.unit_price_egp
+  picker.open = true
+}
+
+async function choosePart(product) {
+  const slot = picker.slot
+  const candidate = configuredItems.value.map((item) => item.slot === slot
+    ? { ...item, ...product, slot, product_id: product.id, quantity: item.quantity || 1, build_price_egp: product.build_price_egp ?? product.price_egp }
+    : item)
+  const preview = await previewSelection(candidate)
+  if (!preview) {
+    toastError(t('builds.invalidConfiguration'))
+    return
+  }
+  configuredItems.value = preview.items
+  syncSummary(preview)
+  picker.open = false
+  router.replace({ query: { ...route.query, parts: configuredItems.value.map((item) => item.product_id).join(',') } })
+}
+
 async function addToCart() {
   if (!build.value || adding.value || !inStock.value) return
   adding.value = true
   try {
-    await addBuildToCart(build.value.id, 1)
+    const before = summary.total_egp
+    const { data } = await api.post('/api/build/cart', { action: 'cart', platform: build.value.platform, items: selectionPayload.value })
+    if (data.cart) setCart(data.cart)
+    if (Number(data.total_egp) !== Number(before)) {
+      const ok = await confirmDialog({ title: t('checkout.priceChangedTitle'), message: t('checkout.priceChangedText'), confirmLabel: t('checkout.confirmNewPrice'), cancelLabel: t('common.cancel') })
+      if (!ok) {
+        if (data.cart_item_id) await removeCartItem(data.cart_item_id)
+        return
+      }
+    }
     toastOk(t('builds.added'))
   } catch (e) {
     toastError(apiError(e, t('errors.generic')))
@@ -211,7 +298,7 @@ async function addToCart() {
   }
 }
 
-watch(() => route.params.slug, (slug, old) => { if (slug && slug !== old) load() })
+watch(() => [route.params.slug, route.query.parts], () => load())
 
 onMounted(load)
 </script>

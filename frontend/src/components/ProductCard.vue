@@ -22,10 +22,12 @@
       <span class="p-card__spec">{{ specLine }}</span>
       <span class="p-card__status">
         <span v-if="!product.in_stock" class="text-danger">{{ t('product.outOfStock') }}</span>
+        <span v-else-if="lowStock" class="text-warn">{{ t('product.lowStock', { count: product.stock_quantity }) }}</span>
         <span v-else class="text-ok">{{ t('product.inStock') }}</span>
         <span v-if="percent" class="text-warn">{{ t('product.discount', { percent }) }}</span>
         <span v-else-if="product.can_build && product.in_stock" class="text-accent">{{ t('product.buildable') }}</span>
       </span>
+      <button type="button" class="chip compare-toggle" :aria-pressed="compared" @click="compareProduct">{{ compared ? t('compare.remove') : t('compare.add') }}</button>
     </div>
     <div class="p-card__foot">
       <div class="p-card__prices">
@@ -58,10 +60,12 @@ import { t, localized } from '@/i18n'
 import { assetUrl } from '@/utils/assetUrl'
 import { discountPercent } from '@/utils/format'
 import { addProductToCart } from '@/stores/cart'
-import { toastError, toastOk } from '@/stores/ui'
+import { toastError, toastOk, toastInfo } from '@/stores/ui'
+import { settings } from '@/stores/settings'
 import { apiError } from '@/api'
 import Price from './Price.vue'
 import Icon from './Icon.vue'
+import { isCompared, toggleCompare } from '@/stores/compare'
 
 const props = defineProps({
   product: { type: Object, required: true },
@@ -87,6 +91,15 @@ const hasBuildPrice = computed(() => {
   if (!props.product.can_build || !props.product.build_price_egp) return false
   return Number(props.product.build_price_egp) !== Number(props.product.price_egp)
 })
+const lowStock = computed(() => Number(props.product.stock_quantity || 0) <= Number(settings.low_stock_threshold ?? 5))
+const compared = computed(() => isCompared(props.product.id))
+
+function compareProduct() {
+  const result = toggleCompare(props.product)
+  if (!result.ok) toastError(t(result.reason === 'category' ? 'compare.sameCategory' : 'compare.limit'))
+  else if (result.removed) toastInfo(t('compare.removed'))
+  else toastInfo(t('compare.added'))
+}
 
 async function addToCart() {
   if (adding.value || !props.product.in_stock) return

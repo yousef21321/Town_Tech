@@ -90,6 +90,7 @@
             <RouterLink class="site-footer__link" to="/about">{{ t('footer.about') }}</RouterLink>
             <RouterLink class="site-footer__link" to="/delivery-returns">{{ t('footer.deliveryReturns') }}</RouterLink>
             <RouterLink class="site-footer__link" to="/warranty">{{ t('footer.warranty') }}</RouterLink>
+            <RouterLink class="site-footer__link" to="/track">{{ t('track.title') }}</RouterLink>
             <RouterLink class="site-footer__link" to="/contact">{{ t('footer.contactLink') }}</RouterLink>
           </div>
           <div>
@@ -109,6 +110,8 @@
       </div>
     </footer>
 
+    <FloatingWhatsApp />
+    <CompareBar />
     <nav class="mobile-nav" :aria-label="t('nav.menu')">
       <RouterLink class="mobile-nav__item" :class="{ 'mobile-nav__item--active': isActive('/') }" to="/">
         <Icon name="home" :size="20" />
@@ -142,6 +145,8 @@ import {
 import { initAuth, isLoggedIn, clearAuth, user, impersonating, stopImpersonation } from '@/stores/auth'
 import { cart, refreshCart, cartLoaded } from '@/stores/cart'
 import Icon from '@/components/Icon.vue'
+import CompareBar from '@/components/CompareBar.vue'
+import FloatingWhatsApp from '@/components/FloatingWhatsApp.vue'
 
 const route = useRoute()
 const router = useRouter()

@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\ShippingRateController as AdminShippingRateContro
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandController;
+use App\Http\Controllers\BackInStockController;
 use App\Http\Controllers\BuildController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\MainCategoryController;
@@ -41,6 +42,8 @@ Route::get('/brands/{slug}', [BrandController::class, 'show']);
 Route::get('/product-types', [ProductTypeController::class, 'index']);
 
 Route::get('/products', [ProductController::class, 'index']);
+Route::get('/products/compare', [ProductController::class, 'compare']);
+Route::post('/products/back-in-stock', [BackInStockController::class, 'store'])->middleware('throttle:10,1');
 Route::get('/products/{slug}', [ProductController::class, 'show']);
 
 Route::get('/builds', [BuildController::class, 'index']);
@@ -49,6 +52,7 @@ Route::get('/builds/{slug}', [BuildController::class, 'show']);
 // Custom builder (public)
 Route::get('/build/config', [BuildController::class, 'builderConfig']);
 Route::post('/build/preview', [BuildController::class, 'preview']);
+Route::post('/build/recommend', [BuildController::class, 'recommend']);
 Route::post('/build/options/{slot}', [BuildController::class, 'options']);
 Route::get('/build/options/{slot}', [BuildController::class, 'options']);
 Route::post('/build/cart', [BuildController::class, 'customCart']);
@@ -67,6 +71,7 @@ Route::delete('/cart/coupon', [CartController::class, 'removeCoupon']);
 
 // Checkout & guest order access
 Route::post('/checkout', [OrderController::class, 'checkout']);
+Route::post('/orders/track', [OrderController::class, 'track'])->middleware('throttle:10,1');
 Route::get('/orders/guest/{orderNumber}', [OrderController::class, 'guestOrder']);
 
 /*
@@ -92,6 +97,8 @@ Route::middleware('auth:sanctum')->group(function () {
 */
 Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'stats']);
+    Route::get('/back-in-stock', [BackInStockController::class, 'index'])->middleware('permission:settings.manage');
+    Route::patch('/back-in-stock/{stockRequest}', [BackInStockController::class, 'update'])->middleware('permission:settings.manage');
 
     // Products
     Route::middleware('permission:products.view,products.edit')->group(function () {

@@ -34,6 +34,9 @@ class Presenter
             'name_en' => $c->name_en,
             'slug' => $c->slug,
             'description' => $c->description,
+            'intro_ar' => $c->intro_ar,
+            'intro_en' => $c->intro_en,
+            'faqs' => $c->faq_json ?? [],
             'is_active' => $c->is_active,
             'sort_order' => $c->sort_order,
             'products_count' => $withCount ? ($c->products_count ?? $c->products()->count()) : null,
@@ -202,9 +205,30 @@ class Presenter
             ->map(fn (Product $r) => self::productCard($r))
             ->all();
 
+        $complementSlots = [
+            'graphics-cards' => ['power-supplies', 'cases'],
+            'processors' => ['motherboards', 'cooling'],
+            'motherboards' => ['processors', 'memory', 'cooling'],
+            'memory' => ['storage'],
+            'power-supplies' => ['graphics-cards', 'cases'],
+            'cases' => ['graphics-cards', 'power-supplies'],
+            'storage' => ['memory'],
+            'cooling' => ['processors'],
+        ];
+        $complementCategories = $complementSlots[$p->mainCategory?->slug ?? ''] ?? [];
+        $complementary = $complementCategories
+            ? Product::published()->where('stock_quantity', '>', 0)->where('id', '!=', $p->id)
+                ->whereHas('mainCategory', fn ($q) => $q->whereIn('slug', $complementCategories))
+                ->with(['brand', 'mainCategory', 'images'])->orderByDesc('id')->limit(4)->get()
+                ->map(fn (Product $r) => self::productCard($r))->all()
+            : [];
+
         return array_merge($card, [
             'description' => $p->description,
             'description_en' => $p->description_en,
+            'why_ar' => $p->why_ar,
+            'why_en' => $p->why_en,
+            'gaming_estimates' => $p->gaming_estimates ?? [],
             'price_usd' => $p->price_usd !== null ? Money::decimal($p->price_usd) : null,
             'product_type' => $p->productType ? self::productType($p->productType) : null,
             'images' => $images,
@@ -215,6 +239,7 @@ class Presenter
             ],
             'attribute_map' => $attributeMap,
             'related' => $related,
+            'complementary' => $complementary,
         ]);
     }
 

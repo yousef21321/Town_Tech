@@ -24,8 +24,8 @@ class DashboardController extends Controller
                 ->sum('total_egp')
         );
         $pendingOrders = Order::where('status', 'pending')->count();
-        $pendingRequests = Build::where('quote_requested', true)
-            ->whereNotIn('request_status', ['converted', 'closed'])
+        $pendingRequests = Build::where('status', 'custom')
+            ->where('request_status', 'new')
             ->count();
 
         $lowStock = Product::where('is_active', true)

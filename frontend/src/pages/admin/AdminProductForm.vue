@@ -123,6 +123,15 @@
       </section>
 
       <section class="card">
+        <div class="card__head"><h2 class="h4 mb-0">{{ t('admin.productContent') }}</h2></div>
+        <div class="card__body"><div class="form-grid">
+          <div class="field field--full"><label class="label" for="p-why-ar">{{ t('admin.whyAr') }}</label><textarea id="p-why-ar" v-model="form.why_ar" class="textarea" rows="3"></textarea></div>
+          <div class="field field--full"><label class="label" for="p-why-en">{{ t('admin.whyEn') }}</label><textarea id="p-why-en" v-model="form.why_en" class="textarea" rows="3" dir="ltr"></textarea></div>
+          <div v-if="selectedCategory?.slug === 'graphics-cards'" class="field field--full"><label class="label" for="p-estimates">{{ t('admin.gamingEstimatesJson') }}</label><textarea id="p-estimates" v-model="form.gaming_estimates_json" class="textarea mono" rows="6" dir="ltr" placeholder='[{"game_ar":"...","game_en":"...","fps_1080p":"...","fps_1440p":"...","fps_1440p_high":"..."}]'></textarea><span class="help">{{ t('admin.gamingEstimatesHelp') }}</span><span v-if="errors.gaming_estimates" class="help help--error">{{ errors.gaming_estimates }}</span></div>
+        </div></div>
+      </section>
+
+      <section class="card">
         <div class="card__head"><h2 class="h4 mb-0">{{ t('admin.inventory') }}</h2></div>
         <div class="card__body">
           <div class="form-grid form-grid--3">
@@ -345,6 +354,7 @@ let variantKey = 0
 
 const form = reactive({
   name: '', name_en: '', slug: '', description: '', description_en: '',
+  why_ar: '', why_en: '', gaming_estimates_json: '[]',
   brand_id: '', main_category_id: '', product_type_id: '', platform: 'shared',
   price_egp: '', build_price_egp: '', compare_at_price_egp: '', price_usd: '',
   sku: '', stock_quantity: '0', low_stock_alert: '3', warranty_months: '',
@@ -390,6 +400,9 @@ function fillForm(data) {
     slug: data.slug || '',
     description: data.description || '',
     description_en: data.description_en || '',
+    why_ar: data.why_ar || '',
+    why_en: data.why_en || '',
+    gaming_estimates_json: JSON.stringify(data.gaming_estimates || [], null, 2),
     brand_id: data.brand_id ? String(data.brand_id) : (data.brand?.id ? String(data.brand.id) : ''),
     main_category_id: data.main_category_id ? String(data.main_category_id) : (data.category?.id ? String(data.category.id) : ''),
     product_type_id: data.product_type_id ? String(data.product_type_id) : '',
@@ -421,6 +434,14 @@ function fillForm(data) {
 }
 
 function payload() {
+  let gamingEstimates = []
+  try {
+    gamingEstimates = JSON.parse(form.gaming_estimates_json || '[]')
+    if (!Array.isArray(gamingEstimates)) throw new Error('Expected an array')
+  } catch {
+    errors.gaming_estimates = t('admin.invalidGamingEstimates')
+    return null
+  }
   const attrs = {}
   for (const attr of selectedCategory.value?.attributes || []) {
     const val = attrValues[attr.key]
@@ -432,6 +453,9 @@ function payload() {
     slug: form.slug || null,
     description: form.description || null,
     description_en: form.description_en || null,
+    why_ar: form.why_ar || null,
+    why_en: form.why_en || null,
+    gaming_estimates: gamingEstimates,
     brand_id: form.brand_id ? Number(form.brand_id) : null,
     main_category_id: form.main_category_id ? Number(form.main_category_id) : null,
     product_type_id: form.product_type_id ? Number(form.product_type_id) : null,
@@ -546,6 +570,7 @@ async function save() {
   saving.value = true
   try {
     const body = payload()
+    if (!body) return
     let productId = isEdit.value ? Number(route.params.id) : null
     let created = false
     if (isEdit.value) {

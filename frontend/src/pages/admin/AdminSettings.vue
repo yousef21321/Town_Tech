@@ -91,6 +91,10 @@
               <label class="label" for="s-fee">{{ t('admin.assemblyFeeDefault') }}</label>
               <input id="s-fee" v-model.trim="form.assembly_fee_default" class="input num" type="number" min="0" step="0.01" dir="ltr" />
             </div>
+            <div class="field">
+              <label class="label" for="s-stock-threshold">{{ t('admin.lowStockThreshold') }}</label>
+              <input id="s-stock-threshold" v-model.trim="form.low_stock_threshold" class="input num" type="number" min="0" max="100000" step="1" dir="ltr" />
+            </div>
           </div>
           <label class="check-row">
             <input v-model="form.paymob_enabled" type="checkbox" />
@@ -163,7 +167,7 @@ const errors = reactive({})
 const form = reactive({
   store_name: '', store_name_en: '', phone: '', whatsapp: '', address: '', currency: 'EGP',
   delivery_note: '', facebook_url: '', instagram_url: '', tiktok_url: '',
-  free_shipping_threshold: '0', minimum_order_value: '0', assembly_fee_default: '300',
+  free_shipping_threshold: '0', minimum_order_value: '0', assembly_fee_default: '300', low_stock_threshold: '5',
   paymob_enabled: false, logo_url: '', hero_image: '', hero_mobile_image: '',
 })
 
@@ -194,6 +198,7 @@ async function load() {
       free_shipping_threshold: str(data.free_shipping_threshold ?? '0'),
       minimum_order_value: str(data.minimum_order_value ?? '0'),
       assembly_fee_default: str(data.assembly_fee_default ?? '300'),
+      low_stock_threshold: str(data.low_stock_threshold ?? '5'),
       paymob_enabled: data.paymob_enabled === true || data.paymob_enabled === '1' || data.paymob_enabled === 1 || data.paymob_enabled === 'true',
       logo_url: str(data.logo_url),
       hero_image: str(data.hero_image),
@@ -222,6 +227,7 @@ async function save() {
       free_shipping_threshold: form.free_shipping_threshold === '' ? '0' : form.free_shipping_threshold,
       minimum_order_value: form.minimum_order_value === '' ? '0' : form.minimum_order_value,
       assembly_fee_default: form.assembly_fee_default === '' ? '0' : form.assembly_fee_default,
+      low_stock_threshold: form.low_stock_threshold || '5',
       facebook_url: form.facebook_url,
       instagram_url: form.instagram_url,
       tiktok_url: form.tiktok_url,

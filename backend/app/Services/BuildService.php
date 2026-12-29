@@ -399,6 +399,130 @@ class BuildService
         return $this->computePreview($resolved, $platform);
     }
 
+    /** Pick a complete in-stock build from the live catalogue, using the normal compatibility rules. */
+    public function recommend(int $budgetPiasters, string $useCase, string $platformFilter, ?string $monitorTier, int $seed = 0): array
+    {
+        $platforms = $platformFilter === 'all' ? $this->allowedBuildPlatformSlugs() : [$platformFilter];
+        $weights = match ($useCase) {
+            'office' => ['cpu' => .25, 'motherboard' => .16, 'ram' => .14, 'storage' => .12, 'psu' => .09, 'case' => .08, 'cooler' => .08, 'gpu' => 0, 'monitor' => .08],
+            'design' => ['cpu' => .23, 'motherboard' => .11, 'ram' => .12, 'storage' => .10, 'psu' => .08, 'case' => .06, 'cooler' => .05, 'gpu' => .25, 'monitor' => 0],
+            default => ['cpu' => .20, 'motherboard' => .11, 'ram' => .09, 'storage' => .07, 'psu' => .09, 'case' => .07, 'cooler' => .06, 'gpu' => .31, 'monitor' => 0],
+        };
+        $slots = ['cpu', 'motherboard', 'ram'];
+        if (in_array($useCase, ['gaming', 'design', 'streaming'], true)) $slots[] = 'gpu';
+        $slots = array_merge($slots, ['storage', 'psu', 'case', 'cooler']);
+        if ($monitorTier && $monitorTier !== 'none') $slots[] = 'monitor';
+
+        $pool = [];
+        foreach ($slots as $slot) {
+            $categoryId = $this->categoryIdForSlot($slot);
+            $query = Product::published()->where('stock_quantity', '>', 0)->with(['brand', 'mainCategory', 'images', 'attributeValues.attribute']);
+            if ($categoryId) $query->where('main_category_id', $categoryId);
+            if (in_array($slot, ['cpu', 'motherboard'], true)) {
+                $query->where(function ($q) use ($platforms) { $q->whereIn('platform', $platforms)->orWhere('platform', 'shared'); });
+            }
+            $products = $query->orderBy('build_price_egp')->orderBy('price_egp')->get()->values();
+            if ($slot === 'monitor' && $monitorTier && $monitorTier !== 'none') {
+                $products = $products->filter(function (Product $product) use ($monitorTier) {
+                    $values = array_values($product->attributeMap());
+                    return collect($values)->contains(fn ($value) => str_contains(strtolower((string) $value), str_replace('p', '', $monitorTier)));
+                })->values();
+            }
+            if ($products->isEmpty()) return ['possible' => false, 'cheapest' => null, 'gap_egp' => null];
+            if ($products->count() > 1) {
+                $offset = abs($seed) % $products->count();
+                $products = $products->slice($offset)->concat($products->take($offset))->values();
+            }
+            $pool[$slot] = $products;
+        }
+
+        $assemblyPi = Money::toPiasters(Setting::get('assembly_fee_default', '0'));
+        $partsBudget = max(0, $budgetPiasters - $assemblyPi);
+        $underCandidates = [];
+        $completeCandidates = [];
+
+        foreach ($platforms as $platform) {
+            $beam = [['selected' => [], 'total' => 0, 'quality' => 0.0]];
+            foreach ($slots as $slot) {
+                $next = [];
+                foreach ($beam as $state) {
+                    $selectedProducts = collect($state['selected'])->map(fn ($row) => $row['product']);
+                    foreach ($pool[$slot] as $product) {
+                        if (!$this->compat->candidateFitsSlot($product, $slot, $selectedProducts)) continue;
+                        if (in_array($slot, ['cpu', 'motherboard'], true)) {
+                            $partPlatform = $product->platform ?: 'shared';
+                            $socketPlatform = Product::platformForSocket((string) ($product->attributeMap()['socket'] ?? ''));
+                            if ($partPlatform === 'shared' && $socketPlatform) $partPlatform = $socketPlatform;
+                            if ($partPlatform !== 'shared' && $partPlatform !== $platform) continue;
+                        }
+                        $price = $this->itemPricePiasters($product);
+                        $selected = $state['selected'];
+                        $selected[$slot] = ['product' => $product, 'quantity' => 1];
+                        $target = max(1, (int) ($partsBudget * ($weights[$slot] ?? .05)));
+                        $quality = $state['quality'] + min(1, $price / $target) * 100 * ($weights[$slot] ?? .05);
+                        $next[] = ['selected' => $selected, 'total' => $state['total'] + $price, 'quality' => $quality];
+                    }
+                }
+                $cheapestNext = $next;
+                usort($cheapestNext, fn ($a, $b) => $a['total'] <=> $b['total'] ?: $b['quality'] <=> $a['quality']);
+                $budgetNext = $next;
+                usort($budgetNext, function ($a, $b) use ($partsBudget) {
+                    $aUnder = $a['total'] <= $partsBudget;
+                    $bUnder = $b['total'] <= $partsBudget;
+                    if ($aUnder !== $bUnder) return $aUnder ? -1 : 1;
+                    if ($aUnder && $a['total'] !== $b['total']) return $b['total'] <=> $a['total'];
+                    if (!$aUnder && $a['total'] !== $b['total']) return $a['total'] <=> $b['total'];
+                    return $b['quality'] <=> $a['quality'];
+                });
+                // Keep low-cost paths as well as budget-filling paths so a cheap
+                // partial combination is not pruned before later slots are added.
+                $beam = [];
+                $seen = [];
+                foreach (array_merge(array_slice($budgetNext, 0, 80), array_slice($cheapestNext, 0, 80)) as $state) {
+                    $key = implode(',', array_map(fn ($row) => $row['product']->id, $state['selected']));
+                    if (isset($seen[$key])) continue;
+                    $seen[$key] = true;
+                    $beam[] = $state;
+                }
+                if (!$beam) break;
+            }
+
+            foreach ($beam as $state) {
+                if (count($state['selected']) !== count($slots)) continue;
+                $issues = $this->compat->evaluateProducts($state['selected'], $platform);
+                if ($this->compat->hasHardConflicts($issues)) continue;
+                $preview = $this->computePreview($state['selected'], $platform);
+                $candidate = ['preview' => $preview, 'platform' => $platform, 'parts_piasters' => $state['total'], 'slots' => $state['selected']];
+                $completeCandidates[] = $candidate;
+                if ($state['total'] <= $partsBudget) $underCandidates[] = $candidate;
+            }
+        }
+
+        usort($underCandidates, fn ($a, $b) => $b['parts_piasters'] <=> $a['parts_piasters'] ?: $b['preview']['saving_egp'] <=> $a['preview']['saving_egp']);
+        usort($completeCandidates, fn ($a, $b) => $a['parts_piasters'] <=> $b['parts_piasters']);
+        $possible = count($underCandidates) > 0;
+        if ($possible) {
+            $chosen = $underCandidates[$seed % count($underCandidates)];
+        } elseif ($completeCandidates) {
+            $minimum = $completeCandidates[0]['parts_piasters'];
+            $cheapestOptions = array_values(array_filter($completeCandidates, fn ($candidate) => $candidate['parts_piasters'] === $minimum));
+            $chosen = $cheapestOptions[$seed % count($cheapestOptions)];
+        } else {
+            $chosen = null;
+        }
+        if (!$chosen) return ['possible' => false, 'cheapest' => null, 'gap_egp' => null];
+        $chosen['possible'] = $possible;
+        $chosen['gap_egp'] = $possible ? '0.00' : Money::fromPiasters(max(0, $chosen['parts_piasters'] + $assemblyPi - $budgetPiasters));
+        $chosen['split_egp'] = [
+            'gpu' => Money::fromPiasters((int) ($chosen['preview']['items'] ? collect($chosen['preview']['items'])->where('slot', 'gpu')->sum(fn ($i) => Money::toPiasters($i['line_total_egp'])) : 0)),
+            'cpu' => Money::fromPiasters((int) collect($chosen['preview']['items'])->where('slot', 'cpu')->sum(fn ($i) => Money::toPiasters($i['line_total_egp']))),
+            'board_ram' => Money::fromPiasters((int) collect($chosen['preview']['items'])->whereIn('slot', ['motherboard', 'ram'])->sum(fn ($i) => Money::toPiasters($i['line_total_egp']))),
+            'rest' => Money::fromPiasters(max(0, $chosen['parts_piasters'] - Money::toPiasters($chosen['split_egp']['gpu'] ?? 0) - Money::toPiasters($chosen['split_egp']['cpu'] ?? 0) - Money::toPiasters($chosen['split_egp']['board_ram'] ?? 0))),
+        ];
+        $chosen['reasons'] = array_fill_keys($slots, 'balanced');
+        return $chosen;
+    }
+
     public function assertSelectionPlatform(array $resolved, ?string $platform): void
     {
         $platform = is_string($platform) ? strtolower(trim($platform)) : null;
@@ -535,7 +659,7 @@ class BuildService
 
         return DB::transaction(function () use ($resolved, $preview, $data, $userId, $action, $platform) {
             $build = Build::create([
-                'name' => 'تجميعة مخصصة',
+                'name' => trim((string) ($data['build_name'] ?? '')) ?: 'تجميعة مخصصة',
                 'slug' => null,
                 'description' => null,
                 'platform' => $platform,
@@ -552,7 +676,7 @@ class BuildService
                 'quote_requested' => $action === 'quote',
                 'request_status' => $action === 'quote' ? 'new' : null,
             ]);
-            $build->name = 'تجميعة مخصصة #'.$build->id;
+            $build->name = (trim((string) ($data['build_name'] ?? '')) ?: 'تجميعة مخصصة').' #'.$build->id;
             $build->save();
 
             foreach (config('shop.slots', []) as $slotCfg) {
@@ -633,7 +757,6 @@ class BuildService
 
         $query = Product::published()
             ->where('main_category_id', $categoryId)
-            ->where('stock_quantity', '>', 0)
             ->with(['brand', 'mainCategory', 'images', 'attributeValues.attribute']);
 
         $platform = is_string($platform) ? strtolower(trim($platform)) : null;

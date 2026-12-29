@@ -40,6 +40,8 @@ class CustomBuildRequest extends FormRequest
             'items' => ['required', 'array', 'min:1'],
             'platform' => ['nullable', 'string', 'max:50', Rule::in($this->allowedBuildPlatformSlugs())],
             'action' => ['required', Rule::in(['cart', 'quote', 'save'])],
+            'build_name' => ['nullable', 'string', 'max:100'],
+            'suggested' => ['nullable', 'boolean'],
             'customer_name' => ['nullable', 'string', 'max:150'],
             'customer_phone' => ['required_if:action,quote', 'nullable', new EgyptianPhone()],
             'notes' => ['nullable', 'string', 'max:1000'],

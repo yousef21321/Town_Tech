@@ -40,6 +40,7 @@
               {{ t('common.print') }}
             </button>
             <RouterLink class="btn btn--outline btn--sm" to="/products">{{ t('order.continueShopping') }}</RouterLink>
+            <RouterLink class="btn btn--outline btn--sm" :to="{ path: '/track', query: { order: order.order_number } }">{{ t('track.title') }}</RouterLink>
           </div>
         </div>
       </div>

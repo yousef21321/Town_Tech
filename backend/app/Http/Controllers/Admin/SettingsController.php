@@ -33,7 +33,7 @@ class SettingsController extends Controller
         $allowed = [
             'store_name', 'store_name_en', 'phone', 'whatsapp', 'address', 'currency',
             'free_shipping_threshold', 'minimum_order_value', 'assembly_fee_default',
-            'facebook_url', 'instagram_url', 'tiktok_url', 'delivery_note', 'paymob_enabled',
+            'facebook_url', 'instagram_url', 'tiktok_url', 'delivery_note', 'paymob_enabled', 'low_stock_threshold',
         ];
         $save = [];
         foreach ($allowed as $key) {
@@ -41,6 +41,7 @@ class SettingsController extends Controller
                 continue;
             }
             $value = $settings[$key];
+            if ($key === 'low_stock_threshold') $value = (string) max(0, min(100000, (int) $value));
             if (in_array($key, ['free_shipping_threshold', 'minimum_order_value', 'assembly_fee_default'], true)) {
                 $value = Money::decimal($value ?? 0);
             }

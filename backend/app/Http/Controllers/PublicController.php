@@ -21,7 +21,7 @@ class PublicController extends Controller
             'store_name', 'store_name_en', 'logo_url', 'phone', 'whatsapp', 'address', 'currency',
             'free_shipping_threshold', 'minimum_order_value', 'assembly_fee_default',
             'facebook_url', 'instagram_url', 'tiktok_url', 'delivery_note', 'hero_image',
-            'hero_mobile_image', 'paymob_enabled',
+            'hero_mobile_image', 'paymob_enabled', 'low_stock_threshold',
         ];
         $out = [];
         foreach ($publicKeys as $key) {
@@ -30,6 +30,8 @@ class PublicController extends Controller
         foreach (['free_shipping_threshold', 'minimum_order_value', 'assembly_fee_default'] as $key) {
             $out[$key.'_value'] = Money::decimal($out[$key] ?? 0);
         }
+        $out['max_warranty_months'] = (int) (Product::published()->max('warranty_months') ?? 0);
+        $out['low_stock_threshold'] = (int) ($out['low_stock_threshold'] ?? 5);
         $out['paymob_enabled'] = ($out['paymob_enabled'] ?? '0') === '1';
 
         return response()->json($out);

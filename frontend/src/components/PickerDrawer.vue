@@ -48,6 +48,7 @@
             </div>
           </div>
           <p class="help mb-0">{{ t('picker.compatNote') }}</p>
+          <p v-if="excludedOutOfStock" class="help mb-0">{{ t('picker.excludedOutOfStock', { count: excludedOutOfStock }) }}</p>
 
           <div v-if="loading" class="stack stack--sm" aria-hidden="true">
             <div v-for="n in 4" :key="n" class="skeleton" style="block-size: 76px"></div>
@@ -64,7 +65,7 @@
               type="button"
               class="pick-row"
               :class="{ 'pick-row--selected': item.id === current }"
-              :disabled="item.id === current"
+              :disabled="item.id === current || !item.in_stock"
               @click="$emit('choose', item)"
             >
               <span class="pick-row__thumb">
@@ -75,11 +76,12 @@
                 <span class="pick-row__name">{{ localized(item, 'name') }}</span>
                 <span class="pick-row__meta">{{ metaLine(item) }}</span>
                 <span v-if="item.id === current" class="pick-row__meta">{{ t('picker.current') }}</span>
+                <span v-if="!item.in_stock" class="pick-row__meta text-danger">{{ t('product.outOfStock') }}</span>
               </span>
               <span class="pick-row__prices">
-                <span class="pick-row__price num">
-                  {{ formatMoney(item.build_price_egp ?? item.price_egp) }}
-                  <small class="muted">{{ t('common.currency') }}</small>
+                <Price class="pick-row__price" :value="item.build_price_egp ?? item.price_egp" size="sm" />
+                <span v-if="currentPrice !== null" class="text-xs muted">
+                  {{ priceDelta(item) > 0 ? '+' : priceDelta(item) < 0 ? '−' : '' }}{{ formatMoney(Math.abs(priceDelta(item))) }} {{ t('common.currency') }}
                 </span>
                 <span v-if="Number(item.price_egp) > Number(item.build_price_egp ?? item.price_egp)" class="text-xs muted">
                   {{ t('product.regularPrice') }} <span class="num">{{ formatMoney(item.price_egp) }}</span>
@@ -107,6 +109,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import api, { apiError } from '@/api'
 import { localized, t } from '@/i18n'
 import { assetUrl } from '@/utils/assetUrl'
+import Price from './Price.vue'
 import { formatMoney } from '@/utils/format'
 import EmptyState from './EmptyState.vue'
 import Icon from './Icon.vue'
@@ -118,6 +121,7 @@ const props = defineProps({
   // Selection map slot -> product id or { product_id, quantity } (context for compatibility)
   selection: { type: Object, default: () => ({}) },
   current: { type: Number, default: null },
+  currentPrice: { type: [Number, String], default: null },
   mode: { type: String, default: 'public' },
   platform: { type: String, default: '' },
   buildId: { type: [Number, String], default: null },
@@ -131,6 +135,7 @@ const error = ref('')
 const query = ref('')
 const brandId = ref('')
 const sort = ref('name')
+const excludedOutOfStock = ref(0)
 let seq = 0
 let searchTimer = null
 
@@ -145,6 +150,10 @@ function metaLine(item) {
     parts.push(localized(item.category, 'name'))
   }
   return parts.join(' · ')
+}
+
+function priceDelta(item) {
+  return Number(item.build_price_egp ?? item.price_egp ?? 0) - Number(props.currentPrice ?? 0)
 }
 
 function buildParams() {
@@ -175,9 +184,11 @@ async function load() {
     if (mySeq !== seq) return
     items.value = data.items || []
     brands.value = data.brands || []
+    excludedOutOfStock.value = Number(data.excluded_out_of_stock_count || 0)
   } catch (e) {
     if (mySeq !== seq) return
     items.value = []
+    excludedOutOfStock.value = 0
     error.value = apiError(e, t('errors.generic'))
   } finally {
     if (mySeq === seq) loading.value = false
@@ -202,6 +213,7 @@ watch(() => props.open, (isOpen) => {
     sort.value = 'name'
     items.value = []
     brands.value = []
+    excludedOutOfStock.value = 0
     window.addEventListener('keydown', onKey)
     load()
   } else {

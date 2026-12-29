@@ -140,6 +140,24 @@ class BuildController extends Controller
         return response()->json($data);
     }
 
+    public function recommend(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'budget_egp' => ['required', 'numeric', 'min:1', 'max:10000000'],
+            'use_case' => ['required', 'in:gaming,office,design,streaming'],
+            'platform' => ['nullable', 'in:all,amd,intel'],
+            'monitor_tier' => ['nullable', 'in:none,1080p,1440p'],
+            'seed' => ['nullable', 'integer', 'min:0'],
+        ]);
+        $result = $this->builds->recommend(Money::toPiasters($data['budget_egp']), (string) $data['use_case'], (string) ($data['platform'] ?? 'all'), $data['monitor_tier'] ?? 'none', (int) ($data['seed'] ?? 0));
+        if (empty($result['preview'])) return response()->json(['possible' => false, 'items' => [], 'gap_egp' => null]);
+        $preview = $result['preview'];
+        $reasonKeys = ['gpu' => 'balancedGpu', 'cpu' => 'balancedCpu', 'motherboard' => 'balancedPlatform', 'ram' => 'balancedMemory', 'storage' => 'balancedStorage', 'psu' => 'balancedPower', 'case' => 'balancedFit', 'cooler' => 'balancedCooling', 'monitor' => 'balancedMonitor'];
+        foreach ($preview['items'] as &$item) $item['reason_key'] = $reasonKeys[$item['slot']] ?? 'balancedPart';
+        unset($item);
+        return response()->json(['possible' => (bool) $result['possible'], 'gap_egp' => $result['gap_egp'], 'platform' => $result['platform'], 'items' => $preview['items'], 'parts_subtotal_egp' => $preview['parts_subtotal_egp'], 'assembly_fee_egp' => $preview['assembly_fee_egp'], 'total_egp' => $preview['total_egp'], 'individual_total_egp' => $preview['individual_total_egp'], 'saving_egp' => $preview['saving_egp'], 'split_egp' => $result['split_egp'], 'can_add_to_cart' => $preview['can_add_to_cart']]);
+    }
+
     /**
      * Compatible product candidates for a slot's picker drawer.
      */
@@ -180,6 +198,7 @@ class BuildController extends Controller
             'category_id' => $categoryId,
             'brands' => $brands,
             'items' => $results,
+            'excluded_out_of_stock_count' => count(array_filter($results, fn ($item) => (int) ($item['stock_quantity'] ?? 0) <= 0)),
             'all_count' => $categoryId && $slotCfg
                 ? Product::published()->where('main_category_id', $categoryId)->where('stock_quantity', '>', 0)->count()
                 : 0,

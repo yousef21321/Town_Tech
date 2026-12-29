@@ -263,7 +263,7 @@
                   <td>{{ localized({ label_ar: item.slot_label_ar, label_en: item.slot_label_en }, 'label') }}</td>
                   <td>
                     {{ localized(item, 'name') }}
-                    <span v-if="item.brand" class="muted text-xs"> · {{ item.brand }}</span>
+                    <span v-if="item.brand" class="muted text-xs"> · {{ typeof item.brand === 'object' ? item.brand.name : item.brand }}</span>
                     <span v-if="item.sku" class="cell-main__meta mono">{{ item.sku }}</span>
                   </td>
                   <td><span class="num">{{ item.quantity }}</span></td>

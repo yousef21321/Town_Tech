@@ -26,6 +26,9 @@
     </div>
 
     <div class="container section section--tight">
+      <section v-if="mode === 'category' && localized(meta || {}, 'intro')" class="card category-intro">
+        <div class="card__body prose"><p class="mb-0">{{ localized(meta, 'intro') }}</p></div>
+      </section>
       <div class="catalogue">
         <aside>
           <div class="filters card">
@@ -145,7 +148,7 @@
             <span>{{ loadError }}</span>
             <button type="button" class="btn btn--ghost btn--sm" @click="fetchProducts">{{ t('common.retry') }}</button>
           </div>
-          <EmptyState v-else-if="!products.length" icon="search" :title="t('product.noResults')" :text="t('product.noResultsText')">
+          <EmptyState v-else-if="!products.length" icon="search" :title="emptyTitle" :text="emptyText">
             <button type="button" class="btn btn--outline" @click="resetFilters">{{ t('common.reset') }}</button>
           </EmptyState>
           <template v-else>
@@ -156,6 +159,15 @@
           </template>
         </div>
       </div>
+      <section v-if="mode === 'category' && meta?.faqs?.length" class="card category-faq mt-6">
+        <div class="card__body">
+          <h2 class="h4">{{ t('product.categoryFaq') }}</h2>
+          <details v-for="(faq, index) in meta.faqs" :key="index" class="category-faq__item">
+            <summary>{{ localizedFaq(faq, 'question') }}</summary>
+            <p class="mb-0 mt-4">{{ localizedFaq(faq, 'answer') }}</p>
+          </details>
+        </div>
+      </section>
     </div>
   </div>
 </template>
@@ -164,7 +176,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { apiError } from '@/api'
-import { localized, t } from '@/i18n'
+import { localized, t, locale } from '@/i18n'
 import { publicCategories, loadPublicCategories } from '@/stores/settings'
 import ProductCard from '@/components/ProductCard.vue'
 import SkeletonCard from '@/components/SkeletonCard.vue'
@@ -188,6 +200,13 @@ const priceDraft = reactive({ min: '', max: '' })
 
 const categories = computed(() => publicCategories.value)
 const mode = computed(() => (route.name === 'category' ? 'category' : route.name === 'brand' ? 'brand' : 'products'))
+const isCategoryEmpty = computed(() => mode.value === 'category' && Object.keys(route.query).length === 0)
+const emptyTitle = computed(() => isCategoryEmpty.value ? t('product.emptyCategory') : t('product.noResults'))
+const emptyText = computed(() => isCategoryEmpty.value ? t('product.emptyCategoryText') : t('product.noResultsText'))
+function localizedFaq(faq, field) {
+  if (locale.value === 'en' && faq?.question_en && faq?.answer_en) return faq[`${field}_en`]
+  return faq?.[`${field}_ar`] || faq?.[`${field}_en`] || ''
+}
 
 function listParam(key) {
   const raw = route.query[key]

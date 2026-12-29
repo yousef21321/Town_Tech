@@ -20,7 +20,7 @@
 
     <div class="container">
       <ul class="assurances">
-        <li>{{ t('home.trustWarranty') }}</li>
+        <li v-if="settings.max_warranty_months > 0">{{ t('home.trustWarranty', { months: settings.max_warranty_months }) }}</li>
         <li>{{ t('home.trustDelivery') }}</li>
         <li>{{ t('home.trustCompat') }}</li>
       </ul>

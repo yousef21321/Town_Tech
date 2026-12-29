@@ -730,6 +730,7 @@ em, i { font-style: normal; }
   border-radius: var(--r-md);
 }
 .cat-tile:hover { border-color: var(--accent-line); background: var(--surface-2); }
+.cat-tile__body { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
 .cat-tile__icon {
   inline-size: 44px;
   block-size: 44px;
@@ -742,6 +743,37 @@ em, i { font-style: normal; }
 }
 .cat-tile__name { font-weight: 600; font-size: var(--fs-14); }
 .cat-tile__count { font-size: var(--fs-12); color: var(--text-3); }
+.budget-split { display: flex; overflow: hidden; block-size: 12px; border-radius: 999px; background: var(--surface-2); }
+.budget-split span { min-inline-size: 0; transition: width .2s ease; }
+.budget-split__gpu { background: var(--accent); }
+.budget-split__cpu { background: var(--magenta); }
+.budget-split__board { background: var(--ok); }
+.budget-split__rest { background: var(--border-strong); }
+.track-steps { display: flex; justify-content: space-between; gap: var(--s-3); padding: 0; margin: var(--s-3) 0; list-style: none; }
+.track-steps__item { display: flex; flex: 1; align-items: center; gap: var(--s-2); color: var(--text-3); font-size: var(--fs-12); }
+.track-steps__dot { inline-size: 12px; block-size: 12px; flex: 0 0 auto; border: 2px solid var(--border-strong); border-radius: 50%; background: var(--surface); }
+.track-steps__item--done { color: var(--text); }
+.track-steps__item--done .track-steps__dot { border-color: var(--accent); background: var(--accent); }
+.track-steps__item--current { font-weight: 700; color: var(--accent); }
+@media (max-width: 640px) { .track-steps { flex-direction: column; gap: var(--s-4); } }
+.compare-toggle { align-self: flex-start; min-block-size: 30px; }
+.compare-bar { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 55; display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) max(var(--s-4), calc((100vw - var(--container)) / 2)); border-block-start: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-lg); }
+.compare-bar__items { display: flex; flex-direction: column; min-inline-size: 0; font-size: var(--fs-12); }
+.compare-bar__ids { color: var(--text-3); }
+.floating-whatsapp { position: fixed; z-index: 48; left: 18px; bottom: 18px; display: grid; place-items: center; inline-size: 52px; block-size: 52px; border-radius: 50%; background: var(--ok); color: #fff; box-shadow: var(--shadow-lg); }
+.floating-whatsapp:hover { color: #fff; filter: brightness(1.08); }
+.compare-scroll { max-inline-size: 100%; overflow: auto; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.compare-table { inline-size: max-content; min-inline-size: 100%; border-collapse: separate; border-spacing: 0; }
+.compare-table th, .compare-table td { min-inline-size: 180px; padding: var(--s-3); border-block-end: 1px solid var(--border); border-inline-end: 1px solid var(--border); text-align: start; vertical-align: top; }
+.compare-table thead th { position: sticky; inset-block-start: 0; z-index: 2; background: var(--surface); }
+.compare-table thead th:first-child, .compare-table tbody th { position: sticky; inset-inline-start: 0; z-index: 3; min-inline-size: 150px; background: var(--surface); }
+.compare-table__price, .compare-table__facts { display: block; margin-block-start: var(--s-2); }
+.compare-table__same { color: var(--text-3); }
+.compare-table__different { background: var(--accent-soft); }
+@media (max-width: 900px) { .compare-bar { gap: var(--s-2); padding-inline: var(--s-3); } .compare-bar__items { max-inline-size: 45vw; } }
+@media (max-width: 900px) { .compare-bar { inset-block-end: calc(60px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 900px) { .floating-whatsapp { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); left: 14px; } }
+@media (max-width: 900px) { .floating-whatsapp--with-compare { bottom: calc(138px + env(safe-area-inset-bottom, 0px)); } }
 
 /* ==========================================================================
    10. BUILDS / CONFIGURATOR

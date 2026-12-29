@@ -42,6 +42,9 @@ class MainCategoryController extends Controller
             'name_en' => $data['name_en'] ?? null,
             'slug' => ! empty($data['slug']) ? $data['slug'] : Slug::make($data['name_en'] ?? $data['name'], MainCategory::class, null, 'category'),
             'description' => $data['description'] ?? null,
+            'intro_ar' => $data['intro_ar'] ?? null,
+            'intro_en' => $data['intro_en'] ?? null,
+            'faq_json' => $data['faq_json'] ?? [],
             'is_active' => (bool) ($data['is_active'] ?? true),
             'sort_order' => (int) ($data['sort_order'] ?? 0),
         ];
@@ -56,6 +59,9 @@ class MainCategoryController extends Controller
             'name' => trim($data['name']),
             'name_en' => $data['name_en'] ?? null,
             'description' => $data['description'] ?? null,
+            'intro_ar' => $data['intro_ar'] ?? null,
+            'intro_en' => $data['intro_en'] ?? null,
+            'faq_json' => $data['faq_json'] ?? [],
             'is_active' => (bool) ($data['is_active'] ?? $category->is_active),
             'sort_order' => (int) ($data['sort_order'] ?? $category->sort_order),
         ];

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Product extends Model
 {
     protected $fillable = [
-        'name', 'name_en', 'slug', 'description', 'description_en', 'brand_id',
+        'name', 'name_en', 'slug', 'description', 'description_en', 'why_ar', 'why_en', 'gaming_estimates', 'brand_id',
         'main_category_id', 'product_type_id', 'platform', 'price_egp', 'build_price_egp',
         'price_usd', 'compare_at_price_egp', 'sku', 'stock_quantity', 'low_stock_alert',
         'warranty_months', 'status', 'is_active', 'sort_order', 'search_normalized',
@@ -26,6 +26,7 @@ class Product extends Model
             'warranty_months' => 'integer',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
+            'gaming_estimates' => 'array',
         ];
     }
 

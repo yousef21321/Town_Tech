@@ -21,9 +21,15 @@
     </div>
 
     <div class="container section section--tight">
+      <div class="tabs mb-5" role="tablist" :aria-label="t('build.title')">
+        <button type="button" class="tab" :class="{ 'tab--active': activeTab === 'manual' }" role="tab" :aria-selected="activeTab === 'manual'" @click="activeTab = 'manual'">{{ t('build.manualTab') }}</button>
+        <button type="button" class="tab" :class="{ 'tab--active': activeTab === 'budget' }" role="tab" :aria-selected="activeTab === 'budget'" @click="activeTab = 'budget'">{{ t('build.budgetTab') }}</button>
+      </div>
       <div v-if="!configLoaded" class="stack">
         <div v-for="n in 4" :key="n" class="skeleton" style="block-size: 76px; border-radius: var(--r-md)"></div>
       </div>
+
+      <BudgetBuilder v-else-if="activeTab === 'budget'" />
 
       <div v-else>
         <section v-if="!buildPlatform" class="platform-choose">
@@ -319,6 +325,7 @@ import Icon from '@/components/Icon.vue'
 import PickerDrawer from '@/components/PickerDrawer.vue'
 import AppModal from '@/components/AppModal.vue'
 import CompatPanel from '@/components/CompatPanel.vue'
+import BudgetBuilder from '@/components/BudgetBuilder.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -329,6 +336,7 @@ const quoteOpen = ref(false)
 const quote = reactive({ name: '', phone: '', notes: '' })
 const quoteErrors = reactive({ customer_phone: '', general: '' })
 const toastOverlay = ref('')
+const activeTab = ref(route.query.mode === 'budget' ? 'budget' : 'manual')
 
 const showOptional = ref(false)
 const slots = computed(() => buildConfig.value.slots || [])
