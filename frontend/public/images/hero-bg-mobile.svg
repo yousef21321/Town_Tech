@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1100" width="900" height="1100" role="img" aria-label="">
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#17305e" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Flat dark navy ground -->
+  <rect width="900" height="1100" fill="#0b1830"/>
+  <rect width="900" height="1100" fill="url(#grid)" opacity="0.4"/>
+
+  <!-- Flat blueprint rings behind the setup -->
+  <circle cx="450" cy="880" r="330" fill="none" stroke="#17305e" stroke-width="2" opacity="0.75"/>
+  <circle cx="450" cy="880" r="270" fill="none" stroke="#1c3f7a" stroke-width="1.5" opacity="0.65"/>
+
+  <!-- Desk -->
+  <rect x="0" y="1020" width="900" height="80" fill="#081326"/>
+  <rect x="0" y="1018" width="900" height="3" fill="#1e3a8a"/>
+
+  <!-- PC tower -->
+  <rect x="110" y="730" width="200" height="290" rx="10" fill="#101d38" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="110" y="730" width="42" height="290" rx="10" fill="#0d1930" stroke="#26518f" stroke-width="1.5"/>
+  <rect x="122" y="750" width="18" height="7" rx="2" fill="#60a5fa"/>
+  <rect x="122" y="766" width="18" height="4" rx="2" fill="#1e3a8a"/>
+  <rect x="122" y="778" width="18" height="4" rx="2" fill="#1e3a8a"/>
+  <rect x="122" y="986" width="18" height="16" rx="3" fill="#162d55" stroke="#2a5aa0" stroke-width="1"/>
+
+  <!-- Glass side panel -->
+  <rect x="162" y="748" width="136" height="254" rx="6" fill="#0a152b" stroke="#26518f" stroke-width="1.5"/>
+
+  <!-- Motherboard -->
+  <rect x="174" y="762" width="112" height="124" rx="4" fill="#12284f" stroke="#2a5aa0" stroke-width="1.5"/>
+  <circle cx="220" cy="814" r="30" fill="#0d1a33" stroke="#3b82f6" stroke-width="2"/>
+  <circle cx="220" cy="814" r="19" fill="none" stroke="#60a5fa" stroke-width="1.5" opacity="0.75"/>
+  <circle cx="220" cy="814" r="7" fill="#1e3a8a"/>
+  <path d="M220 784v9M220 835v9M190 814h9M241 814h9" stroke="#60a5fa" stroke-width="1.5" opacity="0.7"/>
+  <rect x="254" y="772" width="11" height="76" rx="2" fill="#162d55" stroke="#60a5fa" stroke-width="1.5"/>
+  <rect x="269" y="772" width="11" height="76" rx="2" fill="#162d55" stroke="#60a5fa" stroke-width="1.5"/>
+
+  <!-- GPU -->
+  <rect x="172" y="898" width="118" height="42" rx="4" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.5"/>
+  <circle cx="200" cy="919" r="12" fill="#0d1a33" stroke="#93c5fd" stroke-width="1.5"/>
+  <circle cx="232" cy="919" r="12" fill="#0d1a33" stroke="#93c5fd" stroke-width="1.5"/>
+  <circle cx="264" cy="919" r="12" fill="#0d1a33" stroke="#93c5fd" stroke-width="1.5"/>
+
+  <!-- PSU shroud -->
+  <rect x="172" y="952" width="118" height="42" rx="4" fill="#0d1a33" stroke="#2a5aa0" stroke-width="1.5"/>
+  <path d="M186 970h90M186 980h64" stroke="#1e3a8a" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Monitor -->
+  <rect x="348" y="752" width="300" height="186" rx="10" fill="#0d1a33" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="363" y="767" width="270" height="156" rx="5" fill="#102a52"/>
+  <rect x="382" y="788" width="76" height="9" rx="2" fill="#60a5fa"/>
+  <rect x="382" y="808" width="114" height="6" rx="2" fill="#2a5aa0"/>
+  <rect x="382" y="822" width="90" height="6" rx="2" fill="#2a5aa0"/>
+  <rect x="382" y="852" width="20" height="54" rx="2" fill="#1e3a8a"/>
+  <rect x="411" y="834" width="20" height="72" rx="2" fill="#3b82f6"/>
+  <rect x="440" y="864" width="20" height="42" rx="2" fill="#1e3a8a"/>
+  <rect x="469" y="846" width="20" height="60" rx="2" fill="#60a5fa"/>
+  <rect x="498" y="876" width="20" height="30" rx="2" fill="#1e3a8a"/>
+  <rect x="544" y="798" width="72" height="72" rx="4" fill="#0b1830" stroke="#1e3a8a" stroke-width="1.5"/>
+  <path d="M554 834l14-16 12 10 18-20" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="475" y="938" width="46" height="48" fill="#1a335f"/>
+  <rect x="410" y="986" width="176" height="12" rx="6" fill="#1e3a8a"/>
+
+  <!-- Keyboard -->
+  <rect x="320" y="990" width="320" height="28" rx="5" fill="#162d55" stroke="#3b82f6" stroke-width="1.5"/>
+  <path d="M336 1000h12M356 1000h12M376 1000h12M396 1000h12M416 1000h12M436 1000h12M456 1000h12M476 1000h12M496 1000h12M516 1000h12M536 1000h12M556 1000h12M576 1000h12M596 1000h12M616 1000h12M336 1010h12M356 1010h12M376 1010h12M396 1010h12M416 1010h12M436 1010h12M456 1010h12M476 1010h12M496 1010h12M516 1010h12M536 1010h12M556 1010h12M576 1010h12M596 1010h12M616 1010h12" stroke="#2a5aa0" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Mouse -->
+  <rect x="668" y="972" width="44" height="42" rx="21" fill="#162d55" stroke="#3b82f6" stroke-width="1.5"/>
+  <path d="M690 974v15" stroke="#60a5fa" stroke-width="1.5"/>
+
+  <!-- Subtle circuit accents on the right -->
+  <g fill="none" stroke="#1c3f7a" stroke-width="1.5" opacity="0.45">
+    <path d="M690 700h100l22 22h40"/>
+    <path d="M720 704v34h70"/>
+  </g>
+  <g fill="#2a5aa0" opacity="0.55">
+    <rect x="682" y="694" width="11" height="11" rx="2"/>
+    <rect x="848" y="716" width="11" height="11" rx="2"/>
+  </g>
+</svg>

@@ -2,28 +2,30 @@
   <article class="p-card" :class="{ 'p-card--out': !product.in_stock }">
     <RouterLink class="p-card__media" :to="`/product/${product.slug}`" :aria-label="name">
       <img
-        :src="assetUrl(product.image_thumb || product.image) || placeholder"
+        v-if="image"
+        :src="image"
         :alt="name"
         width="400"
         height="300"
         loading="lazy"
       />
-      <div class="p-card__badges">
-        <span v-if="!product.in_stock" class="badge badge--out">{{ t('product.outOfStock') }}</span>
-        <span v-else class="badge badge--ok badge--dot">{{ t('product.inStock') }}</span>
-        <span v-if="percent" class="badge badge--sale">{{ t('product.discount', { percent }) }}</span>
-        <span v-else-if="product.can_build && product.in_stock" class="badge badge--accent">{{ t('product.buildable') }}</span>
-      </div>
+      <Icon v-else name="box" :size="56" />
     </RouterLink>
     <div class="p-card__body">
-      <div class="row" style="gap:6px; align-items:center; flex-wrap:wrap">
+      <div class="row p-card__meta">
         <span v-if="product.brand" class="p-card__brand lat">{{ product.brand.name }}</span>
-        <span v-if="product.platform && product.platform !== 'shared'" class="badge" style="font-size:10px">{{ product.platform === 'amd' ? 'Ryzen' : 'Intel' }}</span>
+        <span v-if="product.platform && product.platform !== 'shared'" class="p-card__brand">{{ product.platform === 'amd' ? 'Ryzen' : 'Intel' }}</span>
       </div>
       <h3 class="p-card__title">
         <RouterLink :to="`/product/${product.slug}`">{{ name }}</RouterLink>
       </h3>
       <span class="p-card__spec">{{ specLine }}</span>
+      <span class="p-card__status">
+        <span v-if="!product.in_stock" class="text-danger">{{ t('product.outOfStock') }}</span>
+        <span v-else class="text-ok">{{ t('product.inStock') }}</span>
+        <span v-if="percent" class="text-warn">{{ t('product.discount', { percent }) }}</span>
+        <span v-else-if="product.can_build && product.in_stock" class="text-accent">{{ t('product.buildable') }}</span>
+      </span>
     </div>
     <div class="p-card__foot">
       <div class="p-card__prices">
@@ -65,11 +67,11 @@ const props = defineProps({
   product: { type: Object, required: true },
 })
 
-const placeholder = '/favicon.svg'
 const adding = ref(false)
 const added = ref(false)
 
 const name = computed(() => localized(props.product, 'name'))
+const image = computed(() => assetUrl(props.product.image_thumb || props.product.image))
 const specLine = computed(() => {
   const parts = []
   if (props.product.category) parts.push(localized(props.product.category, 'name'))

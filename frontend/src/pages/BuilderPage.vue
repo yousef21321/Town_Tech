@@ -53,7 +53,7 @@
                 <span class="build__meta">{{ t('builds.partsCount', { count: itemsInPreview }) }}</span>
               </div>
               <div class="row" style="gap:8px; flex-wrap:wrap">
-                <span class="chip chip--active">المنصة: {{ platformLabel(buildPlatform) }}</span>
+                <span class="text-sm muted">المنصة: {{ platformLabel(buildPlatform) }}</span>
                 <button type="button" class="btn btn--ghost btn--sm" @click="askChangePlatform">غيّر المنصة</button>
                 <span v-if="previewLoading" class="text-xs muted">{{ t('common.loading') }}</span>
               </div>

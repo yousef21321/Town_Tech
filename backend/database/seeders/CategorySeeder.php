@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\MainCategory;
-use Database\Seeders\Support\Artwork;
 use Illuminate\Database\Seeder;
 
 class CategorySeeder extends Seeder
@@ -30,22 +29,13 @@ class CategorySeeder extends Seeder
     public function run(): void
     {
         foreach (self::CATEGORIES as $i => $c) {
-            $image = Artwork::store('categories', $c['slug'], function ($im, $w, $h) use ($c) {
-                $tint = self::lighten($c['accent'], 0.88);
-                imagefilledrectangle($im, 0, 0, $w, $h, Artwork::hex($im, $tint));
-                imagefilledellipse($im, $w - 40, 40, 380, 380, Artwork::hex($im, self::lighten($c['accent'], 0.78)));
-                Artwork::pictogram($im, $c['kind'], (int) ($w / 2), (int) ($h / 2) - 55, 250, $c['accent']);
-                Artwork::text($im, 27, (int) ($w / 2), $h - 62, Artwork::hex($im, '#1b1f27'), strtoupper($c['name_en']), 'center');
-                Artwork::roundedRect($im, (int) ($w / 2) - 34, $h - 42, (int) ($w / 2) + 34, $h - 36, 3, Artwork::hex($im, $c['accent']));
-            }, 800, 600);
-
             MainCategory::updateOrCreate(
                 ['slug' => $c['slug']],
                 [
                     'name' => $c['name'],
                     'name_en' => $c['name_en'],
                     'description' => $c['description'],
-                    'image_url' => $image,
+                    'image_url' => null,
                     'is_active' => true,
                     'sort_order' => $i + 1,
                 ]

@@ -26,7 +26,6 @@
               class="btn btn--primary btn--sm"
               :disabled="sharingInvoice || !String(settings.whatsapp || '').trim()"
               :title="!String(settings.whatsapp || '').trim() ? t('order.whatsappNotSet') : ''"
-              style="background:#25D366;border-color:#25D366;color:#fff"
               @click="sendInvoiceWhatsApp"
             >
               <Icon name="whatsapp" :size="18" />
@@ -113,7 +112,7 @@
                 <div>
                   <div class="order-item-name">
                     {{ item.name }}
-                    <span v-if="item.item_type === 'build'" class="badge badge--accent">{{ t('common.build') }}</span>
+                    <span v-if="item.item_type === 'build'" class="text-xs text-accent">{{ t('common.build') }}</span>
                   </div>
                   <div class="text-xs muted">
                     {{ t('common.quantity') }} {{ item.quantity }} × <span class="num">{{ formatMoney(item.unit_price_egp) }}</span> {{ t('common.currency') }}
@@ -160,7 +159,6 @@
           class="btn btn--primary"
           :disabled="sharingInvoice || !String(settings.whatsapp || '').trim()"
           :title="!String(settings.whatsapp || '').trim() ? t('order.whatsappNotSet') : ''"
-          style="background:#25D366;border-color:#25D366;color:#fff"
           @click="sendInvoiceWhatsApp"
         >
           <Icon name="whatsapp" :size="18" />
@@ -171,45 +169,43 @@
         <RouterLink v-else class="btn btn--primary" to="/">{{ t('static.backHome') }}</RouterLink>
       </div>
 
-      <!-- Hidden professional invoice template for image export -->
+      <!-- Hidden invoice template for image export: flat, one accent, one font -->
       <div style="position:fixed;left:-99999px;top:0;pointer-events:none;z-index:-1;" aria-hidden="true">
-        <div ref="invoiceRef" dir="rtl" style="width:860px;background:#ffffff;color:#1a1a1a;font-family:Tahoma,Arial,'Segoe UI',sans-serif;padding:0;overflow:hidden;border:1px solid #eee;">
+        <div ref="invoiceRef" dir="rtl" style="width:860px;background:#ffffff;color:#171614;font-family:'Noto Sans Arabic',sans-serif;padding:0;overflow:hidden;border:1px solid #e2ded7;">
           <!-- Header -->
-          <div style="background:linear-gradient(135deg,#1f2430 0%,#2b3140 100%);color:#fff;padding:28px 32px;display:flex;align-items:center;justify-content:space-between;gap:20px;">
+          <div style="padding:28px 32px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:3px solid #1e3a8a;">
             <div style="display:flex;align-items:center;gap:16px;">
-              <div style="width:72px;height:72px;background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
-                <img v-if="settings.logo_url" :src="absUrl(settings.logo_url)" alt="logo" style="max-width:64px;max-height:64px;object-fit:contain;display:block;" @error="($event.target.style.display='none')" />
-                <span v-else style="color:#E88900;font-weight:800;font-size:20px;">TT</span>
+              <div style="width:64px;height:64px;background:#f5f3ef;border:1px solid #e2ded7;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
+                <img v-if="settings.logo_url" :src="absUrl(settings.logo_url)" alt="logo" style="max-width:54px;max-height:54px;object-fit:contain;display:block;" @error="($event.target.style.display='none')" />
+                <span v-else style="color:#1e3a8a;font-weight:700;font-size:20px;">TT</span>
               </div>
               <div>
-                <div style="font-size:28px;font-weight:800;line-height:1.2;">{{ settings.store_name || 'تاون تك' }}</div>
-                <div style="font-size:13px;opacity:.85;margin-top:4px;">{{ settings.store_name_en || 'Town Tech' }}</div>
-                <div style="font-size:12px;opacity:.75;margin-top:6px;">{{ settings.phone || '' }} <span v-if="settings.whatsapp"> | واتساب: {{ settings.whatsapp }}</span></div>
+                <div style="font-size:26px;font-weight:700;line-height:1.2;">{{ settings.store_name || 'تاون تك' }}</div>
+                <div style="font-size:13px;color:#6e6860;margin-top:4px;">{{ settings.store_name_en || 'Town Tech' }}</div>
+                <div style="font-size:12px;color:#6e6860;margin-top:6px;">{{ settings.phone || '' }} <span v-if="settings.whatsapp"> | واتساب: {{ settings.whatsapp }}</span></div>
               </div>
             </div>
             <div style="text-align:left;">
-              <div style="font-size:26px;font-weight:800;color:#F3A33A;">{{ t('order.invoiceTitle') }}</div>
-              <div style="font-size:14px;margin-top:8px;background:rgba(255,255,255,.12);padding:8px 14px;border-radius:10px;display:inline-block;">
-                <span style="opacity:.8;">رقم الطلب: </span>
-                <strong style="letter-spacing:.5px;">{{ order.order_number }}</strong>
+              <div style="font-size:24px;font-weight:700;color:#1e3a8a;">{{ t('order.invoiceTitle') }}</div>
+              <div style="font-size:14px;margin-top:8px;color:#46423c;">
+                <span>رقم الطلب: </span>
+                <strong>{{ order.order_number }}</strong>
               </div>
-              <div style="font-size:12px;opacity:.8;margin-top:10px;">{{ formatDate(order.created_at, locale) }}</div>
+              <div style="font-size:12px;color:#6e6860;margin-top:6px;">{{ formatDate(order.created_at, locale) }}</div>
             </div>
           </div>
 
-          <div style="height:5px;background:linear-gradient(90deg,#E88900,#F3A33A,#E88900);"></div>
-
           <!-- Info -->
           <div style="padding:24px 32px;display:flex;gap:20px;">
-            <div style="flex:1;background:#faf8f5;border:1px solid #f0e6d8;border-radius:14px;padding:16px 18px;">
-              <div style="font-size:13px;font-weight:800;color:#E88900;margin-bottom:10px;">بيانات العميل</div>
+            <div style="flex:1;background:#faf9f7;border:1px solid #e2ded7;border-radius:8px;padding:16px;">
+              <div style="font-size:13px;font-weight:700;color:#1e3a8a;margin-bottom:10px;">بيانات العميل</div>
               <div style="font-size:14px;margin-bottom:6px;"><strong>الاسم:</strong> {{ order.customer_name }}</div>
               <div style="font-size:14px;margin-bottom:6px;"><strong>الهاتف:</strong> <span dir="ltr" style="display:inline-block;">{{ order.phone }}</span></div>
               <div v-if="order.email" style="font-size:14px;margin-bottom:6px;"><strong>البريد:</strong> <span dir="ltr" style="display:inline-block;">{{ order.email }}</span></div>
               <div style="font-size:14px;"><strong>المحافظة:</strong> {{ order.governorate }}</div>
             </div>
-            <div style="flex:1;background:#faf8f5;border:1px solid #f0e6d8;border-radius:14px;padding:16px 18px;">
-              <div style="font-size:13px;font-weight:800;color:#E88900;margin-bottom:10px;">تفاصيل الشحن والدفع</div>
+            <div style="flex:1;background:#faf9f7;border:1px solid #e2ded7;border-radius:8px;padding:16px;">
+              <div style="font-size:13px;font-weight:700;color:#1e3a8a;margin-bottom:10px;">تفاصيل الشحن والدفع</div>
               <div style="font-size:14px;margin-bottom:6px;"><strong>العنوان:</strong> {{ order.address }}</div>
               <div style="font-size:14px;margin-bottom:6px;"><strong>طريقة الدفع:</strong> {{ paymentLabel }}</div>
               <div style="font-size:14px;margin-bottom:6px;"><strong>حالة الدفع:</strong> {{ order.payment_status }}</div>
@@ -219,33 +215,27 @@
 
           <!-- Items -->
           <div style="padding:0 32px 20px;">
-            <div style="font-size:15px;font-weight:800;margin-bottom:12px;color:#1f2430;">المنتجات</div>
+            <div style="font-size:15px;font-weight:700;margin-bottom:12px;">المنتجات</div>
             <table style="width:100%;border-collapse:collapse;font-size:13px;">
               <thead>
-                <tr style="background:#1f2430;color:#fff;">
-                  <th style="padding:12px 10px;text-align:right;border-radius:0 10px 10px 0;">المنتج</th>
-                  <th style="padding:12px 10px;text-align:center;">الكمية</th>
-                  <th style="padding:12px 10px;text-align:center;">سعر الوحدة</th>
-                  <th style="padding:12px 10px;text-align:left;border-radius:10px 0 0 10px;">الإجمالي</th>
+                <tr style="border-bottom:1px solid #e2ded7;color:#46423c;">
+                  <th style="padding:10px 8px;text-align:right;">المنتج</th>
+                  <th style="padding:10px 8px;text-align:center;">الكمية</th>
+                  <th style="padding:10px 8px;text-align:center;">سعر الوحدة</th>
+                  <th style="padding:10px 8px;text-align:left;">الإجمالي</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(item, idx) in (order.items || [])" :key="item.id" :style="{ background: idx % 2 === 0 ? '#ffffff' : '#fcfaf7', borderBottom: '1px solid #eee' }">
-                  <td style="padding:12px 10px;">
-                    <div style="display:flex;align-items:center;gap:12px;">
-                      <div style="width:54px;height:54px;border-radius:10px;background:#f3f3f3;border:1px solid #eee;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
-                        <img v-if="item.image || item.image_thumb" :src="absUrl(item.image_thumb || item.image)" alt="" style="width:54px;height:54px;object-fit:cover;display:block;" @error="($event.target.style.display='none')" />
-                        <span v-else style="font-size:10px;color:#999;">صورة</span>
-                      </div>
-                      <div>
-                        <div style="font-weight:700;color:#1f2430;line-height:1.4;">{{ item.name }}</div>
-                        <div v-if="item.item_type === 'build'" style="font-size:11px;color:#E88900;margin-top:3px;">تجميعة</div>
-                      </div>
+                <tr v-for="item in (order.items || [])" :key="item.id" style="border-bottom:1px solid #e2ded7;">
+                  <td style="padding:12px 8px;">
+                    <div>
+                      <div style="font-weight:700;line-height:1.4;">{{ item.name }}</div>
+                      <div v-if="item.item_type === 'build'" style="font-size:11px;color:#1e3a8a;margin-top:3px;">تجميعة</div>
                     </div>
                   </td>
-                  <td style="padding:12px 10px;text-align:center;font-weight:700;">{{ item.quantity }}</td>
-                  <td style="padding:12px 10px;text-align:center;white-space:nowrap;">{{ formatMoney(item.unit_price_egp) }} ج.م</td>
-                  <td style="padding:12px 10px;text-align:left;font-weight:800;white-space:nowrap;color:#1f2430;">{{ formatMoney(item.line_total_egp) }} ج.م</td>
+                  <td style="padding:12px 8px;text-align:center;font-weight:700;">{{ item.quantity }}</td>
+                  <td style="padding:12px 8px;text-align:center;white-space:nowrap;">{{ formatMoney(item.unit_price_egp) }} ج.م</td>
+                  <td style="padding:12px 8px;text-align:left;font-weight:700;white-space:nowrap;">{{ formatMoney(item.line_total_egp) }} ج.م</td>
                 </tr>
               </tbody>
             </table>
@@ -253,32 +243,32 @@
 
           <!-- Totals -->
           <div style="padding:0 32px 28px;display:flex;justify-content:flex-end;">
-            <div style="width:320px;background:#faf8f5;border:1px solid #f0e6d8;border-radius:14px;padding:16px 18px;">
+            <div style="width:320px;background:#faf9f7;border:1px solid #e2ded7;border-radius:8px;padding:16px;">
               <div style="display:flex;justify-content:space-between;margin-bottom:10px;font-size:14px;">
-                <span style="color:#666;">المجموع الفرعي</span>
+                <span style="color:#6e6860;">المجموع الفرعي</span>
                 <strong>{{ formatMoney(order.subtotal_egp) }} ج.م</strong>
               </div>
               <div style="display:flex;justify-content:space-between;margin-bottom:12px;font-size:14px;">
-                <span style="color:#666;">الشحن</span>
+                <span style="color:#6e6860;">الشحن</span>
                 <strong v-if="order.shipping_pending">يُحدد لاحقًا</strong>
-                <strong v-else-if="Number(order.shipping_egp) === 0" style="color:#1a8a4c;">مجاني</strong>
+                <strong v-else-if="Number(order.shipping_egp) === 0" style="color:#1f7a4c;">مجاني</strong>
                 <strong v-else>{{ formatMoney(order.shipping_egp) }} ج.م</strong>
               </div>
-              <div style="height:1px;background:#e8dccb;margin:8px 0 12px;"></div>
+              <div style="height:1px;background:#e2ded7;margin:8px 0 12px;"></div>
               <div style="display:flex;justify-content:space-between;align-items:center;font-size:16px;">
-                <span style="font-weight:800;color:#1f2430;">الإجمالي</span>
-                <span style="font-weight:900;font-size:22px;color:#E88900;">{{ formatMoney(order.total_egp) }} ج.م</span>
+                <span style="font-weight:700;">الإجمالي</span>
+                <span style="font-weight:700;font-size:22px;color:#1e3a8a;">{{ formatMoney(order.total_egp) }} ج.م</span>
               </div>
             </div>
           </div>
 
           <!-- Footer -->
-          <div style="padding:18px 32px;background:#f7f7f7;border-top:1px solid #eee;display:flex;justify-content:space-between;align-items:center;gap:16px;">
-            <div style="font-size:12px;color:#666;line-height:1.7;">
-              <div style="font-weight:700;color:#333;margin-bottom:2px;">شكراً لثقتك في {{ settings.store_name || 'تاون تك' }} 💙</div>
+          <div style="padding:18px 32px;background:#f5f3ef;border-top:1px solid #e2ded7;display:flex;justify-content:space-between;align-items:center;gap:16px;">
+            <div style="font-size:12px;color:#46423c;line-height:1.7;">
+              <div style="font-weight:700;margin-bottom:2px;">شكراً لثقتك في {{ settings.store_name || 'تاون تك' }}</div>
               <div>للاستفسار: {{ settings.phone || settings.whatsapp || '-' }}</div>
             </div>
-            <div style="text-align:left;font-size:11px;color:#888;">
+            <div style="text-align:left;font-size:11px;color:#6e6860;">
               <div>{{ settings.address || '' }}</div>
               <div style="margin-top:4px;">{{ windowOrigin }}/order-confirmation/{{ order.order_number }}</div>
             </div>
@@ -382,7 +372,7 @@ const whatsappHref = computed(() => {
   lines.push('')
   lines.push(`🔗 رابط الطلب: ${window.location.origin}/order-confirmation/${encodeURIComponent(o.order_number)}`)
   lines.push('')
-  lines.push(`شكراً لتسوقك من ${store} 💙`)
+  lines.push(`شكراً لتسوقك من ${store}`)
   lines.push('سيتم التواصل معك قريباً لتأكيد الطلب.')
   const text = lines.join('\n')
   return `https://wa.me/${raw}?text=${encodeURIComponent(text)}`

@@ -43,7 +43,8 @@
       <div class="pdp">
         <div>
           <div class="gallery__main">
-            <img :src="activeImage" :alt="name" width="1200" height="900" />
+            <img v-if="images.length" :src="activeImage" :alt="name" width="1200" height="900" />
+            <Icon v-else name="box" :size="72" />
           </div>
           <div v-if="images.length > 1" class="gallery__thumbs">
             <button
@@ -65,11 +66,11 @@
           <h1 class="buybox__title">{{ name }}</h1>
 
           <div class="row">
-            <span v-if="!product.in_stock" class="badge badge--out">{{ t('product.outOfStock') }}</span>
-            <span v-else-if="totalStock <= 3" class="badge badge--sale">{{ t('product.lowStock', { count: totalStock }) }}</span>
-            <span v-else class="badge badge--ok badge--dot">{{ t('product.inStock') }}</span>
-            <span v-if="percent" class="badge badge--sale">{{ t('product.discount', { percent }) }}</span>
-            <span v-else-if="product.can_build" class="badge badge--accent">{{ t('product.buildable') }}</span>
+            <span v-if="!product.in_stock" class="text-sm text-danger">{{ t('product.outOfStock') }}</span>
+            <span v-else-if="totalStock <= 3" class="text-sm text-warn">{{ t('product.lowStock', { count: totalStock }) }}</span>
+            <span v-else class="text-sm text-ok">{{ t('product.inStock') }}</span>
+            <span v-if="percent" class="text-sm text-warn">{{ t('product.discount', { percent }) }}</span>
+            <span v-else-if="product.can_build" class="text-sm text-accent">{{ t('product.buildable') }}</span>
           </div>
 
           <div class="buybox__price">
@@ -245,7 +246,7 @@ const images = computed(() => {
   if (product.value?.image) return [{ path: product.value.image, thumb: product.value.image_thumb }]
   return []
 })
-const activeImage = computed(() => assetUrl(images.value[imageIndex.value]?.path || images.value[0]?.path) || '/favicon.svg')
+const activeImage = computed(() => assetUrl(images.value[imageIndex.value]?.path || images.value[0]?.path))
 const description = computed(() => {
   if (!product.value) return ''
   if (locale.value === 'en') {

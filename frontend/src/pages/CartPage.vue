@@ -41,10 +41,10 @@
             <Icon v-else :name="item.item_type === 'build' ? 'layers' : 'box'" :size="24" />
           </div>
           <div class="cart-line__info">
-            <div class="row row--top" style="gap: var(--s-1)">
-              <span v-if="item.item_type === 'build'" class="badge badge--accent">{{ t('common.build') }}</span>
-              <span v-if="item.price_changed" class="badge badge--sale">{{ t('cart.priceChangedShort') }}</span>
-              <span v-if="!item.available" class="badge badge--out">{{ t('cart.unavailable') }}</span>
+            <div v-if="item.item_type === 'build' || item.price_changed || !item.available" class="row row--top">
+              <span v-if="item.item_type === 'build'" class="text-xs text-accent">{{ t('common.build') }}</span>
+              <span v-if="item.price_changed" class="text-xs text-warn">{{ t('cart.priceChangedShort') }}</span>
+              <span v-if="!item.available" class="text-xs text-danger">{{ t('cart.unavailable') }}</span>
             </div>
             <RouterLink
               v-if="item.slug && item.item_type === 'product'"

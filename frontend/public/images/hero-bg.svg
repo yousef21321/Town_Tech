@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 760" width="1600" height="760" role="img" aria-label="">
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#17305e" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Flat dark navy ground -->
+  <rect width="1600" height="760" fill="#0b1830"/>
+  <rect width="1600" height="760" fill="url(#grid)" opacity="0.45"/>
+
+  <!-- Flat blueprint rings behind the setup -->
+  <circle cx="400" cy="360" r="330" fill="none" stroke="#17305e" stroke-width="2" opacity="0.75"/>
+  <circle cx="400" cy="360" r="270" fill="none" stroke="#1c3f7a" stroke-width="1.5" opacity="0.65"/>
+
+  <!-- Desk -->
+  <rect x="0" y="640" width="1600" height="120" fill="#081326"/>
+  <rect x="0" y="638" width="1600" height="3" fill="#1e3a8a"/>
+
+  <!-- PC tower -->
+  <rect x="110" y="196" width="278" height="444" rx="10" fill="#101d38" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="110" y="196" width="54" height="444" rx="10" fill="#0d1930" stroke="#26518f" stroke-width="1.5"/>
+  <rect x="126" y="224" width="22" height="8" rx="2" fill="#60a5fa"/>
+  <rect x="126" y="242" width="22" height="4" rx="2" fill="#1e3a8a"/>
+  <rect x="126" y="254" width="22" height="4" rx="2" fill="#1e3a8a"/>
+  <rect x="126" y="596" width="22" height="20" rx="3" fill="#162d55" stroke="#2a5aa0" stroke-width="1"/>
+
+  <!-- Glass side panel -->
+  <rect x="176" y="218" width="190" height="396" rx="6" fill="#0a152b" stroke="#26518f" stroke-width="1.5"/>
+
+  <!-- Motherboard -->
+  <rect x="190" y="236" width="162" height="170" rx="4" fill="#12284f" stroke="#2a5aa0" stroke-width="1.5"/>
+  <!-- CPU cooler -->
+  <circle cx="256" cy="306" r="42" fill="#0d1a33" stroke="#3b82f6" stroke-width="2"/>
+  <circle cx="256" cy="306" r="27" fill="none" stroke="#60a5fa" stroke-width="1.5" opacity="0.75"/>
+  <circle cx="256" cy="306" r="10" fill="#1e3a8a"/>
+  <path d="M256 264v12M256 336v12M214 306h12M286 306h12" stroke="#60a5fa" stroke-width="1.5" opacity="0.7"/>
+  <!-- RAM sticks -->
+  <rect x="308" y="252" width="16" height="104" rx="3" fill="#162d55" stroke="#60a5fa" stroke-width="1.5"/>
+  <rect x="330" y="252" width="16" height="104" rx="3" fill="#162d55" stroke="#60a5fa" stroke-width="1.5"/>
+  <path d="M312 276h8M312 290h8M312 304h8M312 318h8M312 332h8M334 276h8M334 290h8M334 304h8M334 318h8M334 332h8" stroke="#2a5aa0" stroke-width="2"/>
+
+  <!-- GPU -->
+  <rect x="188" y="424" width="166" height="54" rx="5" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/>
+  <circle cx="226" cy="451" r="16" fill="#0d1a33" stroke="#93c5fd" stroke-width="1.5"/>
+  <circle cx="271" cy="451" r="16" fill="#0d1a33" stroke="#93c5fd" stroke-width="1.5"/>
+  <circle cx="316" cy="451" r="16" fill="#0d1a33" stroke="#93c5fd" stroke-width="1.5"/>
+  <path d="M226 439l10 12-10 12M271 439l10 12-10 12M316 439l10 12-10 12" fill="none" stroke="#60a5fa" stroke-width="1.5" opacity="0.75"/>
+
+  <!-- PSU shroud -->
+  <rect x="188" y="540" width="166" height="60" rx="5" fill="#0d1a33" stroke="#2a5aa0" stroke-width="1.5"/>
+  <path d="M204 562h134M204 574h96" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Monitor -->
+  <rect x="452" y="244" width="330" height="212" rx="10" fill="#0d1a33" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="468" y="260" width="298" height="180" rx="5" fill="#102a52"/>
+  <!-- Abstract screen content: flat bars and lines, no text -->
+  <rect x="488" y="284" width="84" height="10" rx="2" fill="#60a5fa"/>
+  <rect x="488" y="306" width="128" height="6" rx="2" fill="#2a5aa0"/>
+  <rect x="488" y="320" width="102" height="6" rx="2" fill="#2a5aa0"/>
+  <rect x="488" y="352" width="22" height="64" rx="2" fill="#1e3a8a"/>
+  <rect x="520" y="332" width="22" height="84" rx="2" fill="#3b82f6"/>
+  <rect x="552" y="366" width="22" height="50" rx="2" fill="#1e3a8a"/>
+  <rect x="584" y="346" width="22" height="70" rx="2" fill="#60a5fa"/>
+  <rect x="616" y="378" width="22" height="38" rx="2" fill="#1e3a8a"/>
+  <rect x="660" y="296" width="84" height="84" rx="4" fill="#0b1830" stroke="#1e3a8a" stroke-width="1.5"/>
+  <path d="M672 338l16-18 14 12 20-24" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Monitor stand -->
+  <rect x="592" y="456" width="50" height="58" fill="#1a335f"/>
+  <rect x="520" y="514" width="194" height="14" rx="7" fill="#1e3a8a"/>
+
+  <!-- Keyboard -->
+  <rect x="430" y="586" width="330" height="34" rx="5" fill="#162d55" stroke="#3b82f6" stroke-width="1.5"/>
+  <path d="M444 598h14M466 598h14M488 598h14M510 598h14M532 598h14M554 598h14M576 598h14M598 598h14M620 598h14M642 598h14M664 598h14M686 598h14M708 598h14M730 598h14M444 610h14M466 610h14M488 610h14M510 610h14M532 610h14M554 610h14M576 610h14M598 610h14M620 610h14M642 610h14M664 610h14M686 610h14M708 610h14M730 610h14" stroke="#2a5aa0" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Mouse -->
+  <rect x="782" y="572" width="52" height="48" rx="24" fill="#162d55" stroke="#3b82f6" stroke-width="1.5"/>
+  <path d="M808 574v18" stroke="#60a5fa" stroke-width="1.5"/>
+
+  <!-- Flat floating component accents on the left -->
+  <rect x="560" y="126" width="76" height="76" rx="8" fill="#101d38" stroke="#60a5fa" stroke-width="1.5"/>
+  <rect x="582" y="148" width="32" height="32" rx="4" fill="#1e3a8a"/>
+  <path d="M576 126v-12M593 126v-12M610 126v-12M627 126v-12M576 202v12M593 202v12M610 202v12M627 202v12M560 142h-12M560 159h-12M560 176h-12M560 193h-12M636 142h12M636 159h12M636 176h12M636 193h12" stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+
+  <rect x="72" y="112" width="110" height="48" rx="6" fill="#101d38" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="88" y="128" width="48" height="16" rx="3" fill="#1e3a8a"/>
+  <rect x="146" y="128" width="20" height="16" rx="3" fill="#2a5aa0"/>
+
+  <!-- Subtle circuit traces on the empty right side -->
+  <g fill="none" stroke="#1c3f7a" stroke-width="1.5" opacity="0.55">
+    <path d="M930 108h180l32 32h144l26-26h168"/>
+    <path d="M980 112v42h126l30 30h250"/>
+    <path d="M960 652h150l36-36h162l28 28h130"/>
+    <path d="M1070 696h96l30-30h180"/>
+  </g>
+  <g fill="#2a5aa0" opacity="0.65">
+    <rect x="922" y="102" width="12" height="12" rx="2"/>
+    <rect x="1482" y="108" width="12" height="12" rx="2"/>
+    <rect x="952" y="646" width="12" height="12" rx="2"/>
+    <rect x="1396" y="662" width="12" height="12" rx="2"/>
+  </g>
+</svg>

@@ -4,7 +4,6 @@
       <div class="container">
         <div class="hero__inner">
           <div class="hero__copy">
-            <p class="eyebrow">{{ t('home.badge') }}</p>
             <h1 class="hero__title">{{ t('home.title') }}</h1>
             <p class="hero__lead">{{ t('home.subtitle') }}</p>
             <div class="hero__actions">
@@ -13,19 +12,6 @@
                 {{ t('home.ctaBuild') }}
               </RouterLink>
               <RouterLink class="hero__link" to="/products">{{ t('home.ctaShop') }}</RouterLink>
-            </div>
-          </div>
-          <div class="hero__media hero__media--visual" aria-hidden="true">
-            <div class="hero__visual">
-              <div class="hero__visual-ring">
-                <img class="hero__visual-logo" src="/images/brand-logo.jpeg" alt="" width="120" height="120" loading="eager" />
-              </div>
-              <div class="hero__visual-grid">
-                <div class="hero__spec"><span class="hero__spec-label">CPU</span><strong>Ryzen / Intel</strong></div>
-                <div class="hero__spec"><span class="hero__spec-label">GPU</span><strong>RTX / RX</strong></div>
-                <div class="hero__spec"><span class="hero__spec-label">RAM</span><strong>DDR4 / DDR5</strong></div>
-                <div class="hero__spec"><span class="hero__spec-label">SSD</span><strong>NVMe Gen4</strong></div>
-              </div>
             </div>
           </div>
         </div>
@@ -182,7 +168,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import api from '@/api'
 import { t } from '@/i18n'
 import { assetUrl } from '@/utils/assetUrl'
@@ -195,11 +181,6 @@ import Icon from '@/components/Icon.vue'
 
 const loading = ref(true)
 const data = reactive({ categories: [], featured_builds: [], latest_products: [], brands: [], hero: null })
-
-const heroImage = computed(() => {
-  const path = data.hero?.image || settings.hero_image
-  return assetUrl(path) || '/images/hero-banner.jpeg'
-})
 
 onMounted(async () => {
   loadSettings()

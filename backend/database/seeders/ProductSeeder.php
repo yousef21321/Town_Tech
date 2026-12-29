@@ -6,10 +6,8 @@ use App\Models\Brand;
 use App\Models\MainCategory;
 use App\Models\Product;
 use App\Models\ProductAttributeValue;
-use App\Models\ProductImage;
 use App\Models\ProductType;
 use App\Models\ProductVariant;
-use Database\Seeders\Support\Artwork;
 use Illuminate\Database\Seeder;
 
 class ProductSeeder extends Seeder
@@ -197,12 +195,9 @@ class ProductSeeder extends Seeder
 
     public function run(): void
     {
-        $categoryMeta = collect(CategorySeeder::CATEGORIES)->keyBy('slug');
-
         foreach (self::PRODUCTS as $index => $p) {
             $category = MainCategory::where('slug', $p['category'])->firstOrFail();
             $brand = Brand::where('slug', $p['brand'])->firstOrFail();
-            $meta = $categoryMeta[$p['category']];
 
             $typeId = null;
             if (! empty($p['type'])) {
@@ -257,39 +252,8 @@ class ProductSeeder extends Seeder
                 ProductVariant::create(array_merge($v, ['product_id' => $product->id]));
             }
 
-            // Images: main + spec sheet
-            $accent = $meta['accent'];
-            $kind = $meta['kind'];
-            $dir = 'products/'.$p['slug'];
-
-            $main = Artwork::store($dir, 'main', function ($im, $w, $h) use ($p, $accent, $kind, $brand) {
-                imagefilledrectangle($im, 0, 0, $w, $h, Artwork::hex($im, '#f7f8fa'));
-                imagefilledellipse($im, 850, 470, 620, 620, Artwork::hex($im, CategorySeeder::lighten($accent, 0.86)));
-                imagefilledellipse($im, 850, 470, 440, 440, Artwork::hex($im, CategorySeeder::lighten($accent, 0.78)));
-                Artwork::pictogram($im, $kind, 850, 470, 390, $accent);
-                Artwork::text($im, 18, 80, 108, Artwork::hex($im, '#5a6272'), strtoupper($brand->name));
-                Artwork::wrapText($im, 34, 80, 196, Artwork::hex($im, '#161a22'), $p['name_en'], 570, 50);
-                Artwork::roundedRect($im, 80, 312, 176, 320, 4, Artwork::hex($im, $accent));
-                Artwork::wrapText($im, 17, 80, 378, Artwork::hex($im, '#5a6272'), $p['specs_line'], 520, 34);
-                Artwork::text($im, 16, 80, 838, Artwork::hex($im, '#161a22'), 'TOWN TECH');
-                Artwork::text($im, 14, 1120, 838, Artwork::hex($im, '#7b8496'), 'EGYPT', 'right');
-            }, 1200, 900);
-
-            $alt = Artwork::store($dir, 'alt', function ($im, $w, $h) use ($p, $accent, $kind, $brand) {
-                imagefilledrectangle($im, 0, 0, $w, $h, Artwork::hex($im, CategorySeeder::lighten($accent, 0.90)));
-                Artwork::roundedRect($im, 56, 56, 1144, 844, 36, Artwork::hex($im, '#ffffff'));
-                Artwork::text($im, 18, 112, 132, Artwork::hex($im, $accent), 'TECH SPECS  /  '.strtoupper($brand->name));
-                Artwork::wrapText($im, 32, 112, 216, Artwork::hex($im, '#161a22'), $p['name_en'], 560, 48);
-                Artwork::roundedRect($im, 112, 336, 190, 343, 3, Artwork::hex($im, $accent));
-                Artwork::wrapText($im, 17, 112, 400, Artwork::hex($im, '#5a6272'), $p['specs_line'], 520, 34);
-                Artwork::text($im, 15, 112, 780, Artwork::hex($im, '#7b8496'), 'TOWN TECH  -  WARRANTY '.$p['warranty'].' MONTHS');
-                imagefilledellipse($im, 850, 470, 480, 480, Artwork::hex($im, CategorySeeder::lighten($accent, 0.88)));
-                Artwork::pictogram($im, $kind, 850, 470, 340, $accent);
-            }, 1200, 900);
-
+            // Real product photos are uploaded from the admin panel; no generated artwork.
             $product->images()->delete();
-            ProductImage::create(['product_id' => $product->id, 'path' => $main, 'sort_order' => 1]);
-            ProductImage::create(['product_id' => $product->id, 'path' => $alt, 'sort_order' => 2]);
         }
     }
 }

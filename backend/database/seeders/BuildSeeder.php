@@ -7,7 +7,6 @@ use App\Models\BuildItem;
 use App\Models\Product;
 use App\Services\BuildService;
 use App\Support\Money;
-use Database\Seeders\Support\Artwork;
 use Illuminate\Database\Seeder;
 
 class BuildSeeder extends Seeder
@@ -63,26 +62,12 @@ class BuildSeeder extends Seeder
         ];
 
         foreach ($builds as $data) {
-            $image = Artwork::store('builds', $data['slug'], function ($im, $w, $h) use ($data) {
-                $img = $data['image'];
-                Artwork::gradient($im, $w, $h, sscanf($img['bg1'], '#%02x%02x%02x'), sscanf($img['bg2'], '#%02x%02x%02x'), false);
-                imagefilledellipse($im, 980, 180, 560, 560, Artwork::hex($im, $img['bg2']));
-                imagefilledellipse($im, 980, 180, 380, 380, Artwork::hex($im, '#2a3140'));
-                Artwork::pictogram($im, 'cases', 960, 420, 420, $img['color'], '#0e1015');
-                Artwork::pictogram($im, 'gpu', 250, 600, 230, $img['color'], '#5b6375');
-                Artwork::text($im, 18, 90, 130, Artwork::hex($im, $img['color']), 'TOWN TECH  /  READY TO PLAY');
-                Artwork::text($im, 58, 90, 260, Artwork::hex($im, '#ffffff'), $img['title']);
-                Artwork::wrapText($im, 20, 90, 330, Artwork::hex($im, '#c3c9d6'), $img['sub'], 560, 36);
-                Artwork::roundedRect($im, 90, 430, 330, 437, 3, Artwork::hex($im, $img['color']));
-                Artwork::text($im, 17, 90, 492, Artwork::hex($im, '#9aa3b5'), 'ASSEMBLED, TESTED & WARRANTY INCLUDED');
-            }, 1200, 800);
-
             $build = Build::updateOrCreate(
                 ['slug' => $data['slug']],
                 [
                     'name' => $data['name'],
                     'description' => $data['description'],
-                    'image_path' => $image,
+                    'image_path' => null,
                     'use_case' => $data['use_case'],
                     'status' => 'published',
                     'assembly_fee_egp' => Money::decimal($data['assembly_fee_egp']),

@@ -30,9 +30,9 @@
       <div class="page-head">
         <div>
           <div class="row mb-4">
-            <span v-if="build.platform" class="badge" style="background:var(--surface-2)">{{ build.platform === 'amd' ? 'Ryzen (AMD)' : 'Intel' }}</span>
-            <span class="badge badge--accent">{{ useCaseLabel }}</span>
-            <span class="badge">{{ t('builds.partsCount', { count: build.parts_count ?? build.items?.length ?? 0 }) }}</span>
+            <span v-if="build.platform" class="text-sm muted">{{ build.platform === 'amd' ? 'Ryzen (AMD)' : 'Intel' }}</span>
+            <span class="text-sm text-accent">{{ useCaseLabel }}</span>
+            <span class="text-sm muted">{{ t('builds.partsCount', { count: build.parts_count ?? build.items?.length ?? 0 }) }}</span>
           </div>
           <h1>{{ build.name }}</h1>
           <p v-if="build.description" class="mt-4">{{ build.description }}</p>

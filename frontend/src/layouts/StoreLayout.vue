@@ -4,7 +4,7 @@
       <div class="container">
         <div class="site-header__inner">
           <RouterLink to="/" class="brand" :aria-label="storeName">
-            <img class="brand__logo" src="/images/brand-logo.jpeg" alt="TOWN TECH" width="40" height="40" />
+            <span class="brand__mark"><Icon name="cpu" :size="20" /></span>
             <span class="brand__wordmark">{{ storeName }}</span>
           </RouterLink>
 

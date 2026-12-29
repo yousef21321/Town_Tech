@@ -20,7 +20,7 @@
             <h1>{{ heading }}</h1>
             <p v-if="subheading" class="muted mb-0 mt-4">{{ subheading }}</p>
           </div>
-          <span v-if="!loading" class="badge">{{ t('product.resultsCount', { count: total }) }}</span>
+          <span v-if="!loading" class="text-sm muted">{{ t('product.resultsCount', { count: total }) }}</span>
         </div>
       </div>
     </div>
@@ -129,7 +129,7 @@
 
         <div>
           <div v-if="activeChips.length" class="row mb-4">
-            <span v-for="chip in activeChips" :key="chip.key" class="badge badge--accent">
+            <span v-for="chip in activeChips" :key="chip.key" class="active-filter">
               {{ chip.label }}
               <button type="button" :aria-label="`${t('common.remove')} ${chip.label}`" @click="chip.remove()">
                 <Icon name="close" :size="14" />

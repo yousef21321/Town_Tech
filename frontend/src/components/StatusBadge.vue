@@ -1,5 +1,5 @@
 <template>
-  <span class="badge" :class="[tone ? `badge--${tone}` : '', { 'badge--dot': dot && tone === 'ok' }]">
+  <span class="badge" :class="tone ? `badge--${tone}` : ''">
     {{ label }}
   </span>
 </template>

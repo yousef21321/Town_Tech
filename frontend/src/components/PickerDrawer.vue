@@ -68,7 +68,8 @@
               @click="$emit('choose', item)"
             >
               <span class="pick-row__thumb">
-                <img :src="assetUrl(item.image_thumb || item.image) || '/favicon.svg'" alt="" width="56" height="56" loading="lazy" />
+                <img v-if="assetUrl(item.image_thumb || item.image)" :src="assetUrl(item.image_thumb || item.image)" alt="" width="56" height="56" loading="lazy" />
+                <Icon v-else name="box" :size="22" />
               </span>
               <span class="pick-row__info">
                 <span class="pick-row__name">{{ localized(item, 'name') }}</span>

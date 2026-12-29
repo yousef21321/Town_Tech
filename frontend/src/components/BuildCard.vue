@@ -1,19 +1,21 @@
 <template>
   <article class="card b-card">
-    <RouterLink class="b-card__media" :to="`/builds/${build.slug}`" :aria-label="build.name">
+    <RouterLink class="p-card__media" :to="`/builds/${build.slug}`" :aria-label="build.name">
       <img
-        :src="assetUrl(build.image_thumb || build.image) || placeholder"
+        v-if="image"
+        :src="image"
         :alt="build.name"
         width="600"
         height="400"
         loading="lazy"
       />
+      <Icon v-else name="layers" :size="56" />
     </RouterLink>
     <div class="card__body stack stack--sm">
       <div class="row row--between">
-        <div class="row" style="gap:6px">
-          <span v-if="build.platform" class="badge badge--accent">{{ build.platform === 'amd' ? 'Ryzen' : 'Intel' }}</span>
-          <span class="badge">{{ useCaseLabel }}</span>
+        <div class="row p-card__meta">
+          <span v-if="build.platform" class="p-card__brand">{{ build.platform === 'amd' ? 'Ryzen' : 'Intel' }}</span>
+          <span class="p-card__brand">{{ useCaseLabel }}</span>
         </div>
         <span class="text-xs muted">{{ t('builds.partsCount', { count: build.parts_count ?? 0 }) }}</span>
       </div>
@@ -32,11 +34,12 @@ import { computed } from 'vue'
 import { t } from '@/i18n'
 import { assetUrl } from '@/utils/assetUrl'
 import Price from './Price.vue'
+import Icon from './Icon.vue'
 
 const props = defineProps({
   build: { type: Object, required: true },
 })
-const placeholder = '/favicon.svg'
+const image = computed(() => assetUrl(props.build.image_thumb || props.build.image))
 const useCaseLabel = computed(() => {
   const key = `useCase.${props.build.use_case}`
   const label = t(key)
