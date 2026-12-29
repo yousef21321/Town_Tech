@@ -206,7 +206,7 @@
 
   /* layout */
   --container: 1200px;
-  --header-h: 64px;
+  --header-h: 72px;
 }
 
 /* ==========================================================================
@@ -748,6 +748,62 @@ em, i { font-style: normal; }
    A build is a list of part rows and a total that never stops being visible.
    ========================================================================== */
 
+.platform-choose {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--s-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+.platform-choose__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-4);
+}
+.platform-choose__icon {
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+.platform-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--s-3);
+}
+.platform-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-block-size: 76px;
+  padding: var(--s-4);
+  text-align: start;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+}
+.platform-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+.platform-card__icon {
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+.platform-card:hover .platform-card__icon { background: var(--accent); color: var(--on-accent); }
+.platform-card__text { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.platform-card__text strong { font-size: var(--fs-16); font-weight: 700; color: var(--text); line-height: 1.4; }
+.platform-card__text small { font-size: var(--fs-12); color: var(--text-3); line-height: 1.5; }
+
 .build {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -755,16 +811,104 @@ em, i { font-style: normal; }
   overflow: hidden;
 }
 
-.build__head {
+.build__platform {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
+  padding: var(--s-3) var(--s-5);
+  background: var(--surface-2);
+  border-block-end: 1px solid var(--border);
+}
+.build__platform-label { display: flex; align-items: center; gap: var(--s-3); flex: 0 0 auto; }
+.build__platform-label small { display: block; font-size: var(--fs-11); color: var(--text-3); line-height: 1.4; }
+.build__platform-label strong { display: block; font-size: var(--fs-14); font-weight: 700; line-height: 1.4; }
+.build__platform-icon {
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+.platform-switch {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  max-inline-size: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+.platform-switch__btn {
+  min-block-size: 34px;
+  padding-inline: var(--s-3);
+  border-radius: var(--r-xs);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.platform-switch__btn:hover { background: var(--surface-2); color: var(--text); }
+.platform-switch__btn--active { background: var(--accent); color: var(--on-accent); }
+.platform-switch__btn--active:hover { background: var(--accent); color: var(--on-accent); }
+
+.build__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
   padding: var(--s-4) var(--s-5);
   border-block-end: 1px solid var(--border);
 }
-.build__title { font-family: var(--font-display); font-size: var(--fs-16); font-weight: 600; }
+.build__head-side { display: flex; align-items: center; gap: var(--s-3); flex: 0 0 auto; }
+.build__title { font-family: var(--font-display); font-size: var(--fs-18); font-weight: 700; line-height: 1.4; }
 .build__meta { font-size: var(--fs-12); color: var(--text-3); }
+.build__progress {
+  inline-size: 140px;
+  block-size: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.build__progress span { display: block; block-size: 100%; background: var(--accent); }
+
+.build-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-5);
+  background: var(--surface-2);
+  border-block-start: 1px solid var(--border);
+}
+.build__rows > .build-section-head:first-child { border-block-start: 0; }
+.build-section-head--toggle {
+  inline-size: 100%;
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.build-section-head--toggle:hover { background: var(--accent-soft); }
+.build-section-head__title { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.build-section-head__title strong { font-size: var(--fs-13); font-weight: 700; color: var(--text); line-height: 1.4; }
+.build-section-head__title small { font-size: var(--fs-11); color: var(--text-3); line-height: 1.4; }
+.build-section-head__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.build-section-head__meta .icon.is-open { transform: rotate(180deg); }
 
 .build__rows { display: flex; flex-direction: column; }
 
@@ -821,7 +965,18 @@ em, i { font-style: normal; }
   grid-template-columns: 24px 44px minmax(0, 1fr) auto;
   background: transparent;
 }
-.build-row--empty .build-row__name { color: var(--text-3); font-weight: 500; }
+.build-row--empty .build-row__name { color: var(--text-2); font-weight: 600; }
+.build-row__add {
+  inline-size: 32px;
+  block-size: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text-3);
+}
+button.build-row--empty:hover .build-row__add { border-color: var(--accent-line); color: var(--accent); }
 
 .build__total {
   position: relative;
@@ -848,9 +1003,10 @@ em, i { font-style: normal; }
 
 /* Sticky total for phones: the running number never leaves the screen. */
 .build-bar {
-  position: sticky;
+  position: fixed;
   inset-block-end: 0;
-  z-index: 20;
+  inset-inline: 0;
+  z-index: 35;
   display: none;
   align-items: center;
   justify-content: space-between;
@@ -858,9 +1014,16 @@ em, i { font-style: normal; }
   padding: var(--s-3) var(--s-4);
   background: var(--surface);
   border-block-start: 1px solid var(--border);
-    padding-block-end: calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
+  padding-block-end: calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
 }
-@media (max-width: 900px) { .build-bar { display: flex; } }
+@media (max-width: 900px) {
+  .build-bar {
+    display: flex;
+    inset-block-end: calc(60px + env(safe-area-inset-bottom, 0px));
+    padding-block-end: var(--s-3);
+  }
+  .build-page { padding-block-end: 84px; }
+}
 
 /* ==========================================================================
    11. SITE SHELL
@@ -876,7 +1039,7 @@ em, i { font-style: normal; }
 .site-header__inner {
   display: flex;
   align-items: center;
-  gap: var(--s-4);
+  gap: var(--s-5);
   block-size: var(--header-h);
 }
 
@@ -892,20 +1055,25 @@ em, i { font-style: normal; }
   white-space: nowrap;
 }
 
-/* Wordmark only: the store name in the site typeface, no generated logo art. */
+/* Store logo mark in header, footer and admin. */
 .brand__logo {
   display: block;
-  block-size: var(--logo-h, 36px);
+  block-size: var(--logo-h, 40px);
   inline-size: auto;
   flex: 0 0 auto;
+}
+.brand__logo--mark {
+  block-size: 40px;
+  inline-size: 40px;
+  object-fit: contain;
 }
 
 .brand__wordmark { letter-spacing: 0; }
 
 /* Square tile used as the logo mark in the header, footer and admin. */
 .brand__mark {
-  inline-size: 34px;
-  block-size: 34px;
+  inline-size: 38px;
+  block-size: 38px;
   display: grid;
   place-items: center;
   border-radius: var(--r-md);
@@ -916,31 +1084,23 @@ em, i { font-style: normal; }
 
 .nav {
   display: flex;
-  align-items: stretch;
-  align-self: stretch;
-  gap: 0;
-  margin-inline-start: var(--s-4);
+  align-items: center;
+  gap: var(--s-1);
+  margin-inline-start: var(--s-5);
 }
 .nav__link {
-  position: relative;
   display: inline-flex;
   align-items: center;
+  block-size: 40px;
   padding-inline: var(--s-3);
+  border-radius: var(--r-md);
   font-size: var(--fs-14);
   font-weight: 500;
   color: var(--text-2);
   white-space: nowrap;
 }
-.nav__link:hover { color: var(--accent); }
-.nav__link--active { color: var(--accent); font-weight: 700; }
-.nav__link--active::after {
-  content: "";
-  position: absolute;
-  inset-inline: var(--s-3);
-  inset-block-end: 0;
-  block-size: 2px;
-  background: var(--accent);
-}
+.nav__link:hover { color: var(--accent); background: var(--surface-2); }
+.nav__link--active { color: var(--accent); font-weight: 700; background: var(--accent-soft); }
 
 .site-header__actions { display: flex; align-items: center; gap: var(--s-1); margin-inline-start: auto; }
 
@@ -1031,6 +1191,7 @@ em, i { font-style: normal; }
   .site-header__inner { gap: var(--s-2); block-size: 60px; }
   .brand { gap: var(--s-2); font-size: var(--fs-16); }
   .brand__mark { inline-size: 30px; block-size: 30px; }
+  .brand__logo--mark { block-size: 34px; inline-size: 34px; }
   .site-header__actions { gap: 0; }
   .icon-btn { inline-size: 36px; block-size: 36px; }
   .lang__opt { min-inline-size: 26px; padding-inline: var(--s-1); }
@@ -1072,21 +1233,32 @@ em, i { font-style: normal; }
   overflow: hidden;
   padding-block: var(--s-10) var(--s-9);
   background-color: #0b1830;
+  border-block-end: 1px solid var(--border);
+  color: #ffffff;
+}
+/* Background art sits on its own layer so it can mirror in LTR without flipping the text. */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   background-image: url('/images/hero-bg.svg');
   background-size: cover;
   background-position: left center;
   background-repeat: no-repeat;
-  border-block-end: 1px solid var(--border);
-  color: #ffffff;
+  pointer-events: none;
 }
+ /* Arabic (RTL) mirrors the art so it sits opposite the text; English keeps the source orientation. */
+[dir="rtl"] .hero::after { transform: scaleX(-1); }
 .hero::before {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 1;
   background: rgba(7, 16, 33, 0.18);
   pointer-events: none;
 }
-.hero .container { position: relative; z-index: 1; }
+.hero .container { position: relative; z-index: 2; }
 .hero__inner {
   position: relative;
   display: grid;
@@ -1144,15 +1316,17 @@ em, i { font-style: normal; }
 @media (max-width: 900px) {
   .hero {
     padding-block: var(--s-8);
-    background-position: 22% center;
   }
+  .hero::after { background-position: 22% center; }
   .hero::before { background: rgba(7, 16, 33, 0.72); }
   .hero__inner { padding-block: var(--s-2); }
 }
 @media (max-width: 640px) {
   .hero {
-    min-block-size: 540px;
+    min-block-size: 620px;
     padding-block: var(--s-7) var(--s-8);
+  }
+  .hero::after {
     background-image: url('/images/hero-bg-mobile.svg');
     background-position: center bottom;
     background-size: cover;
@@ -1253,6 +1427,8 @@ em, i { font-style: normal; }
 }
 .compat svg { color: var(--ok); flex: 0 0 auto; margin-block-start: var(--s-1); }
 .compat__icon { display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent); }
+.compat--idle { background: var(--surface-2); }
+.compat--idle svg { color: var(--accent); }
 .compat--warn { background: var(--warn-soft); }
 .compat--warn svg { color: var(--warn); }
 .compat--bad { background: var(--danger-soft); }
@@ -1691,9 +1867,23 @@ em, i { font-style: normal; }
 .build-row__qty { margin-block-start: var(--s-2); }
 .build-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s-6); align-items: start; }
 .build-side { display: flex; flex-direction: column; gap: var(--s-4); position: sticky; inset-block-start: calc(var(--header-h) + var(--s-4)); }
+.build-side .summary { position: static; }
 .qty--sm .qty__btn { inline-size: 30px; block-size: 30px; }
 .qty--sm .qty__val { min-inline-size: 28px; font-size: var(--fs-12); }
-@media (max-width: 980px) { .build-layout { grid-template-columns: minmax(0, 1fr); } .build-side--desktop { display: none; } }
+@media (max-width: 980px) { .build-layout { grid-template-columns: minmax(0, 1fr); } .build-side { position: static; } .build-side--desktop { display: none; } }
+@media (max-width: 640px) {
+  .build__progress { inline-size: 92px; }
+  .build-section-head { padding: var(--s-3) var(--s-4); }
+  .platform-choose { padding: var(--s-4); gap: var(--s-4); }
+  .platform-choose__icon { inline-size: 40px; block-size: 40px; }
+  .platform-card { min-block-size: 68px; padding: var(--s-3); }
+  .build__platform { flex-direction: column; align-items: stretch; padding: var(--s-3) var(--s-4); }
+  .platform-switch { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: var(--s-1); inline-size: 100%; }
+  .platform-switch__btn { min-block-size: 38px; padding-inline: var(--s-2); font-size: var(--fs-12); }
+  .build__head { padding: var(--s-3) var(--s-4); }
+  .build-row { padding: var(--s-3) var(--s-4); gap: var(--s-2); }
+  .build-row--empty { margin: var(--s-2) var(--s-3); padding: var(--s-3); gap: var(--s-2); }
+}
 @media (min-width: 981px) { .build-bar { display: none; } }
 button.build-row--empty { inline-size: 100%; text-align: start; cursor: pointer; font: inherit; color: inherit; background: transparent; }
 button.build-row--empty:hover { background: var(--accent-soft); border-color: var(--accent-line); }

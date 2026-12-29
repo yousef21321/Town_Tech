@@ -4,7 +4,7 @@
       <div class="container">
         <div class="site-header__inner">
           <RouterLink to="/" class="brand" :aria-label="storeName">
-            <span class="brand__mark"><Icon name="cpu" :size="20" /></span>
+            <img class="brand__logo brand__logo--mark" src="/images/logo-mark.png" :alt="storeName" width="40" height="40" />
             <span class="brand__wordmark">{{ storeName }}</span>
           </RouterLink>
 
@@ -60,7 +60,7 @@
         <div class="site-footer__grid">
           <div>
             <RouterLink to="/" class="brand mb-4">
-              <span class="brand__mark"><Icon name="cpu" :size="20" /></span>
+              <img class="brand__logo brand__logo--mark" src="/images/logo-mark.png" :alt="storeName" width="40" height="40" />
               <span>{{ storeName }}</span>
             </RouterLink>
             <p class="text-sm muted mb-0">{{ t('footer.blurb') }}</p>

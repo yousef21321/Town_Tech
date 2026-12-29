@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="build-page">
     <div class="page-banner">
       <div class="container">
         <nav class="breadcrumb" :aria-label="t('nav.menu')">
@@ -25,92 +25,147 @@
         <div v-for="n in 4" :key="n" class="skeleton" style="block-size: 76px; border-radius: var(--r-md)"></div>
       </div>
 
-      <div v-else class="build-layout">
-        <div class="stack stack--lg">
-          <section v-if="!buildPlatform" class="card">
-            <div class="card__body stack">
-              <div>
-                <h2 class="h3 mb-0">اختار المنصة الأول</h2>
-                <p class="muted mt-4 mb-0">اختار منصة التجميعة الأول. الاختيار ده بيحدد المعالج والمذربورد المتوافقين، وباقي القطع متاحة حسب التوافق.</p>
-              </div>
-              <div class="row" style="gap:12px; flex-wrap:wrap">
-                <button
-                  v-for="(p, idx) in (buildConfig.platforms || [])"
-                  :key="p.value"
-                  type="button"
-                  class="btn btn--lg"
-                  :class="idx === 0 ? 'btn--primary' : 'btn--outline'"
-                  @click="choosePlatform(p.value)"
-                >{{ p.label_ar || p.label_en || p.value }}</button>
-              </div>
+      <div v-else>
+        <section v-if="!buildPlatform" class="platform-choose">
+          <div class="platform-choose__head">
+            <span class="platform-choose__icon"><Icon name="cpu" :size="24" /></span>
+            <div>
+              <h2 class="h3 mb-0">{{ t('build.platformChooseTitle') }}</h2>
+              <p class="muted mb-0 mt-2">{{ t('build.platformChooseText') }}</p>
             </div>
-          </section>
+          </div>
+          <div class="platform-grid" role="group" :aria-label="t('build.platformLabel')">
+            <button
+              v-for="p in platforms"
+              :key="p.value"
+              type="button"
+              class="platform-card"
+              @click="choosePlatform(p.value)"
+            >
+              <span class="platform-card__icon"><Icon name="cpu" :size="20" /></span>
+              <span class="platform-card__text">
+                <strong>{{ platformLabel(p) }}</strong>
+                <small>{{ t('build.platformCardHint') }}</small>
+              </span>
+            </button>
+          </div>
+        </section>
 
-          <section v-else class="build">
-            <div class="build__head">
-              <div>
-                <h2 class="build__title">{{ t('build.summaryTitle') }}</h2>
-                <span class="build__meta">{{ t('builds.partsCount', { count: itemsInPreview }) }}</span>
-              </div>
-              <div class="row" style="gap:8px; flex-wrap:wrap">
-                <span class="text-sm muted">المنصة: {{ platformLabel(buildPlatform) }}</span>
-                <button type="button" class="btn btn--ghost btn--sm" @click="askChangePlatform">غيّر المنصة</button>
-                <span v-if="previewLoading" class="text-xs muted">{{ t('common.loading') }}</span>
-              </div>
-            </div>
-            <div class="build__head">
-              <div>
-                <h2 class="build__title">{{ t('build.summaryTitle') }}</h2>
-                <span class="build__meta">{{ t('builds.partsCount', { count: itemsInPreview }) }}</span>
-              </div>
-              <span v-if="previewLoading" class="text-xs muted">{{ t('common.loading') }}</span>
-            </div>
-            <div class="build__rows">
-              <template v-for="(slot, idx) in slots" :key="slot.key">
-                <div v-if="itemFor(slot.key)" class="build-row">
-                  <span class="build-row__idx">{{ String(idx + 1).padStart(2, '0') }}</span>
-                  <button type="button" class="build-row__thumb" :aria-label="t('picker.title', { slot: slotLabel(slot) })" @click="openPicker(slot)">
-                    <img v-if="itemFor(slot.key).image_thumb || itemFor(slot.key).image" :src="assetUrl(itemFor(slot.key).image_thumb || itemFor(slot.key).image)" alt="" width="44" height="44" loading="lazy" />
-                    <Icon v-else :name="slotIcon(slot.key)" :size="20" />
-                  </button>
-                  <span class="build-row__info">
-                    <button type="button" class="build-row__name link" @click="openPicker(slot)">
-                      {{ localized(itemFor(slot.key), 'name') }}
-                    </button>
-                    <span class="build-row__spec">
-                      {{ slotLabel(slot) }}
-                      <template v-if="itemFor(slot.key).brand"> · {{ itemFor(slot.key).brand.name || itemFor(slot.key).brand }}</template>
-                      <template v-if="itemFor(slot.key).sku"> · <span class="mono">{{ itemFor(slot.key).sku }}</span></template>
-                    </span>
-                    <div v-if="slot.qty_editable" class="build-row__qty">
-                      <QtyStepper
-                        :model-value="slotQuantity(slot.key)"
-                        :min="1"
-                        :max="Math.max(1, Number(itemFor(slot.key).stock_quantity || 1))"
-                        size="sm"
-                        @update:model-value="(v) => changeQty(slot.key, v)"
-                      />
-                    </div>
-                    <span v-if="!itemFor(slot.key).in_stock" class="help help--error">{{ t('product.outOfStock') }}</span>
+        <div v-else class="build-layout">
+          <div class="stack stack--lg">
+            <section class="build">
+              <div class="build__platform">
+                <div class="build__platform-label">
+                  <span class="build__platform-icon"><Icon name="cpu" :size="18" /></span>
+                  <span>
+                    <small>{{ t('build.platformLabel') }}</small>
+                    <strong>{{ platformLabel(buildPlatform) }}</strong>
                   </span>
-                  <span class="build-row__price">
-                    <Price :value="itemFor(slot.key).line_total_egp" size="sm" />
-                  </span>
-                  <button type="button" class="build-row__remove" :aria-label="`${t('common.remove')} ${localized(itemFor(slot.key), 'name')}`" @click="remove(slot.key)">
-                    <Icon name="close" :size="16" />
+                </div>
+                <div class="platform-switch" role="group" :aria-label="t('build.platformLabel')">
+                  <button
+                    v-for="p in platforms"
+                    :key="p.value"
+                    type="button"
+                    class="platform-switch__btn"
+                    :class="{ 'platform-switch__btn--active': p.value === buildPlatform }"
+                    :aria-pressed="p.value === buildPlatform"
+                    @click="selectPlatform(p.value)"
+                  >
+                    {{ platformLabel(p) }}
                   </button>
                 </div>
-                <button v-else type="button" class="build-row build-row--empty" @click="openPicker(slot)">
-                  <span class="build-row__idx">{{ String(idx + 1).padStart(2, '0') }}</span>
-                  <span class="build-row__thumb"><Icon :name="slotIcon(slot.key)" :size="20" /></span>
-                  <span class="build-row__info">
-                    <span class="build-row__name">{{ t('build.choose', { slot: slotLabel(slot) }) }}</span>
-                    <span class="build-row__spec">{{ slot.required ? t('build.required') : t('build.optional') }}</span>
+              </div>
+              <div class="build__head">
+                <div>
+                  <h2 class="build__title">{{ t('build.partsTitle') }}</h2>
+                  <span class="build__meta">
+                    {{ t('build.progress', { done: requiredSelectedCount, total: requiredSlots.length }) }}
+                    <template v-if="itemsInPreview"> · {{ t('builds.partsCount', { count: itemsInPreview }) }}</template>
                   </span>
-                  <span class="badge" :class="{ 'badge--accent': slot.required }">{{ slot.required ? t('build.required') : t('build.optional') }}</span>
-                </button>
-              </template>
-            </div>
+                </div>
+                <div class="build__head-side">
+                  <span v-if="previewLoading" class="text-xs muted">{{ t('common.loading') }}</span>
+                  <div
+                    class="build__progress"
+                    role="progressbar"
+                    :aria-valuenow="progressPercent"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    :aria-label="t('build.progress', { done: requiredSelectedCount, total: requiredSlots.length })"
+                  >
+                    <span :style="{ inlineSize: `${progressPercent}%` }"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="build__rows">
+                <template v-for="row in buildRows" :key="row.key">
+                  <div v-if="row.type === 'section'" class="build-section-head">
+                    <span class="build-section-head__title"><strong>{{ row.title }}</strong></span>
+                    <span class="build-section-head__meta">{{ row.meta }}</span>
+                  </div>
+                  <button
+                    v-else-if="row.type === 'toggle'"
+                    type="button"
+                    class="build-section-head build-section-head--toggle"
+                    :aria-expanded="showOptional"
+                    @click="showOptional = !showOptional"
+                  >
+                    <span class="build-section-head__title">
+                      <strong>{{ row.title }}</strong>
+                      <small>{{ row.subtitle }}</small>
+                    </span>
+                    <span class="build-section-head__meta">
+                      <span>{{ row.meta }}</span>
+                      <Icon name="chevron-down" :size="18" :class="{ 'is-open': showOptional }" />
+                    </span>
+                  </button>
+                  <template v-else>
+                    <div v-if="itemFor(row.slot.key)" class="build-row">
+                      <span class="build-row__idx">{{ slotNumber(row.slot) }}</span>
+                      <button type="button" class="build-row__thumb" :aria-label="t('picker.title', { slot: slotLabel(row.slot) })" @click="openPicker(row.slot)">
+                        <img v-if="itemFor(row.slot.key).image_thumb || itemFor(row.slot.key).image" :src="assetUrl(itemFor(row.slot.key).image_thumb || itemFor(row.slot.key).image)" alt="" width="44" height="44" loading="lazy" />
+                        <Icon v-else :name="slotIcon(row.slot.key)" :size="20" />
+                      </button>
+                      <span class="build-row__info">
+                        <button type="button" class="build-row__name link" @click="openPicker(row.slot)">
+                          {{ localized(itemFor(row.slot.key), 'name') }}
+                        </button>
+                        <span class="build-row__spec">
+                          {{ slotLabel(row.slot) }}
+                          <template v-if="itemFor(row.slot.key).brand"> · {{ itemFor(row.slot.key).brand.name || itemFor(row.slot.key).brand }}</template>
+                          <template v-if="itemFor(row.slot.key).sku"> · <span class="mono">{{ itemFor(row.slot.key).sku }}</span></template>
+                        </span>
+                        <div v-if="row.slot.qty_editable" class="build-row__qty">
+                          <QtyStepper
+                            :model-value="slotQuantity(row.slot.key)"
+                            :min="1"
+                            :max="Math.max(1, Number(itemFor(row.slot.key).stock_quantity || 1))"
+                            size="sm"
+                            @update:model-value="(v) => changeQty(row.slot.key, v)"
+                          />
+                        </div>
+                        <span v-if="!itemFor(row.slot.key).in_stock" class="help help--error">{{ t('product.outOfStock') }}</span>
+                      </span>
+                      <span class="build-row__price">
+                        <Price :value="itemFor(row.slot.key).line_total_egp" size="sm" />
+                      </span>
+                      <button type="button" class="build-row__remove" :aria-label="`${t('common.remove')} ${localized(itemFor(row.slot.key), 'name')}`" @click="remove(row.slot.key)">
+                        <Icon name="close" :size="16" />
+                      </button>
+                    </div>
+                    <button v-else type="button" class="build-row build-row--empty" @click="openPicker(row.slot)">
+                      <span class="build-row__idx">{{ slotNumber(row.slot) }}</span>
+                      <span class="build-row__thumb"><Icon :name="slotIcon(row.slot.key)" :size="20" /></span>
+                      <span class="build-row__info">
+                        <span class="build-row__name">{{ t('build.choose', { slot: slotLabel(row.slot) }) }}</span>
+                        <span class="build-row__spec">{{ row.slot.required ? t('build.required') : t('build.optional') }}</span>
+                      </span>
+                      <span class="build-row__add"><Icon name="plus" :size="18" /></span>
+                    </button>
+                  </template>
+                </template>
+              </div>
             <div v-if="previewLoading || preview" class="build__total">
               <div>
                 <div class="build__total-label">{{ t('build.total') }}</div>
@@ -132,9 +187,10 @@
               </div>
             </div>
           </div>
+
         </div>
 
-        <aside v-if="buildPlatform" class="build-side build-side--desktop">
+        <aside v-if="buildPlatform" class="build-side">
           <CompatPanel :preview="preview" />
 
           <div class="card summary">
@@ -178,6 +234,7 @@
             </div>
           </div>
         </aside>
+        </div>
       </div>
     </div>
 
@@ -273,7 +330,43 @@ const quote = reactive({ name: '', phone: '', notes: '' })
 const quoteErrors = reactive({ customer_phone: '', general: '' })
 const toastOverlay = ref('')
 
+const showOptional = ref(false)
 const slots = computed(() => buildConfig.value.slots || [])
+const requiredSlots = computed(() => slots.value.filter((s) => s.required))
+const optionalSlots = computed(() => slots.value.filter((s) => !s.required))
+const requiredSelectedCount = computed(() => requiredSlots.value.filter((s) => !!selection.value[s.key]).length)
+const optionalSelectedCount = computed(() => optionalSlots.value.filter((s) => !!selection.value[s.key]).length)
+const progressPercent = computed(() => {
+  const total = requiredSlots.value.length
+  return total ? Math.round((requiredSelectedCount.value / total) * 100) : 0
+})
+const buildRows = computed(() => {
+  const rows = []
+  if (requiredSlots.value.length) {
+    rows.push({
+      type: 'section',
+      key: 'section-required',
+      title: t('build.requiredSection'),
+      meta: `${requiredSelectedCount.value}/${requiredSlots.value.length}`,
+    })
+    for (const slot of requiredSlots.value) rows.push({ type: 'slot', key: slot.key, slot })
+  }
+  if (optionalSlots.value.length) {
+    rows.push({
+      type: 'toggle',
+      key: 'section-optional',
+      title: t('build.optionalSection'),
+      subtitle: t('build.optionalSub'),
+      meta: optionalSelectedCount.value
+        ? t('build.optionalSelected', { count: optionalSelectedCount.value })
+        : t('build.optionalCount', { count: optionalSlots.value.length }),
+    })
+    if (showOptional.value) {
+      for (const slot of optionalSlots.value) rows.push({ type: 'slot', key: slot.key, slot })
+    }
+  }
+  return rows
+})
 const previewMap = computed(() => {
   const map = {}
   for (const item of preview.value?.items || []) map[item.slot] = item
@@ -300,6 +393,10 @@ function slotLabelByKey(key) {
   const slot = slots.value.find((s) => s.key === key)
   return slot ? slotLabel(slot) : key
 }
+function slotNumber(slot) {
+  const idx = slots.value.findIndex((s) => s.key === slot.key)
+  return String((idx >= 0 ? idx : 0) + 1).padStart(2, '0')
+}
 const SLOT_ICONS = {
   cpu: 'cpu', motherboard: 'grid', ram: 'layers', gpu: 'monitor', storage: 'hdd',
   psu: 'zap', case: 'box', cooler: 'fan', fans: 'fan', monitor: 'monitor', accessories: 'mouse',
@@ -308,41 +405,34 @@ function slotIcon(key) {
   return SLOT_ICONS[key] || 'box'
 }
 
-function platformLabel(value) {
-  const p = (buildConfig.value.platforms || []).find((x) => x.value === value)
-  return p ? (p.label_ar || p.label_en || p.value) : (value || '')
-}
+const platforms = computed(() => buildConfig.value.platforms || [])
 
-function nextPlatformValue() {
-  const list = (buildConfig.value.platforms || []).map((p) => p.value).filter(Boolean)
-  if (!list.length) return buildPlatform.value
-  const idx = list.indexOf(buildPlatform.value)
-  if (idx === -1) return list[0]
-  return list[(idx + 1) % list.length]
+function platformLabel(item) {
+  const value = typeof item === 'object' && item !== null ? item.value : item
+  const p = typeof item === 'object' && item !== null
+    ? item
+    : platforms.value.find((x) => x.value === value)
+  const raw = p ? (p.label_ar || p.label_en || p.value) : (value || '')
+  return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : ''
 }
 
 function choosePlatform(value) {
   setPlatform(value, { force: true })
 }
 
-async function askChangePlatform() {
-  const list = (buildConfig.value.platforms || [])
-  if (list.length <= 1) return
-  const next = nextPlatformValue()
-  const hasLocked = !!(selection.value.cpu || selection.value.motherboard)
-  const nextName = platformLabel(next)
-  const msg = hasLocked
-    ? `لو غيّرت المنصة لـ ${nextName}، المعالج والمذربورد هيتشالوا. تحب تكمل؟`
-    : `عايز تغيّر المنصة لـ ${nextName}؟` + (list.length > 2 ? ' (لو عايز منصة تانية اضغط "غيّر المنصة" تاني للتنقل.)' : '')
-  const ok = await confirmDialog({
-    title: 'تغيير المنصة',
-    message: msg,
-    confirmLabel: 'غيّر المنصة',
-    cancelLabel: t('common.cancel'),
-    danger: hasLocked,
-  })
-  if (!ok) return
-  setPlatform(next, { force: true })
+async function selectPlatform(value) {
+  if (!value || value === buildPlatform.value) return
+  if (selection.value.cpu || selection.value.motherboard) {
+    const ok = await confirmDialog({
+      title: t('build.platformConfirmTitle'),
+      message: t('build.platformConfirmWithParts', { platform: platformLabel(value) }),
+      confirmLabel: t('build.platformConfirm'),
+      cancelLabel: t('common.cancel'),
+      danger: true,
+    })
+    if (!ok) return
+  }
+  setPlatform(value, { force: true })
 }
 
 function openPicker(slot) {
@@ -486,6 +576,7 @@ async function loadFromQuery() {
 onMounted(async () => {
   await initBuilder().catch(() => {})
   await loadFromQuery()
+  if (optionalSelectedCount.value > 0) showOptional.value = true
 })
 
 watch(quoteOpen, (open) => {

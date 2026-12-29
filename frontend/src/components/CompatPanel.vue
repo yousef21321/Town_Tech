@@ -3,7 +3,7 @@
     <Icon :name="icon" :size="20" />
     <div class="compat__body">
       <strong>{{ title }}</strong>
-      <span v-if="!hasSelection" class="text-sm">{{ t('build.needBuild') }}</span>
+      <span v-if="!hasSelection" class="text-sm">{{ t('build.needBuildText') }}</span>
       <template v-else>
         <span v-if="missingLabels.length" class="text-sm">
           {{ t('build.missingRequired', { slots: missingLabels.join('، ') }) }}
@@ -49,6 +49,7 @@ const state = computed(() => {
   return 'ok'
 })
 const panelClass = computed(() => {
+  if (state.value === 'idle') return 'compat--idle'
   if (state.value === 'bad') return 'compat--bad'
   if (state.value === 'warn') return 'compat--warn'
   return ''
