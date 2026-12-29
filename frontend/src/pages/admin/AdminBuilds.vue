@@ -44,8 +44,8 @@
             <option value="">{{ t('admin.useCase') }}</option>
             <option v-for="u in useCases" :key="u" :value="u">{{ t(`useCase.${u}`) }}</option>
           </select>
-          <select v-if="filters.tab !== 'requests'" v-model="filters.platform" class="select" aria-label="المنصة" @change="applyFilters">
-            <option value="">كل المنصات</option>
+          <select v-if="filters.tab !== 'requests'" v-model="filters.platform" class="select" :aria-label="t('admin.platform')" @change="applyFilters">
+            <option value="">{{ t('admin.allPlatforms') }}</option>
             <option value="amd">Ryzen (AMD)</option>
             <option value="intel">Intel</option>
           </select>
@@ -150,7 +150,7 @@
             <thead>
               <tr>
                 <th>{{ t('admin.build') }}</th>
-                <th>المنصة</th>
+                <th>{{ t('admin.platform') }}</th>
                 <th>{{ t('admin.useCase') }}</th>
                 <th>{{ t('admin.parts') }}</th>
                 <th>{{ t('admin.orderTotal') }}</th>
@@ -305,7 +305,7 @@
               <strong>{{ t('admin.buildCompat') }}</strong>
               <ul class="warn-list text-sm">
                 <li v-if="(requestModal.detail.missing_required_slots || []).length">
-                  {{ t('build.missingRequired', { slots: requestModal.detail.missing_required_slots.join('، ') }) }}
+                {{ t('build.missingRequired', { slots: requestModal.detail.missing_required_slots.join(', ') }) }}
                 </li>
                 <li v-for="(issue, idx) in requestModal.detail.hard_issues || []" :key="idx">{{ localized(issue, 'message') }}</li>
               </ul>

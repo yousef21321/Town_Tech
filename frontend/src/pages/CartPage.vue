@@ -152,7 +152,7 @@
               <span v-else class="text-xs muted">{{ t('cart.shippingPending') }}</span>
             </div>
             <p v-if="!selectedGov" class="help mb-0">{{ t('cart.shippingAtCheckout') }}</p>
-            <p v-else-if="!cart.free_shipping" class="help mb-0">{{ shippingNote }}</p>
+            <p v-else-if="!cart.free_shipping && shippingNote" class="help mb-0">{{ shippingNote }}</p>
             <div class="summary__row summary__row--total">
               <span>{{ t('common.total') }}</span>
               <span class="summary__value"><Price :value="cart.total_egp" size="lg" /></span>
@@ -203,7 +203,7 @@ const shippingNote = computed(() => {
     if (remaining > 0) return t('cart.freeShippingRemaining', { amount: formatMoney(remaining) })
     return t('cart.freeShippingHint', { amount: formatMoney(threshold) })
   }
-  return t('cart.shippingAtCheckout')
+  return null
 })
 
 async function load() {

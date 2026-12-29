@@ -44,8 +44,10 @@ class BuildRequest extends FormRequest
         $id = $this->buildId();
         return [
             'name' => ['required', 'string', 'max:255'],
+            'name_en' => ['nullable', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', Rule::unique('builds', 'slug')->ignore($id)],
             'description' => ['nullable', 'string'],
+            'description_en' => ['nullable', 'string'],
             'platform' => ['required', 'string', 'max:50', Rule::in($this->allowedBuildPlatformSlugs())],
             'image' => ['nullable', 'file', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
             'use_case' => ['required', Rule::in(['gaming', 'office', 'design', 'streaming', 'budget', 'other'])],

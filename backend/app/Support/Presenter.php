@@ -279,8 +279,10 @@ class Presenter
         $data = array_merge([
             'id' => $b->id,
             'name' => $b->name,
+            'name_en' => $b->name_en,
             'slug' => $b->slug,
             'description' => $b->description,
+            'description_en' => $b->description_en,
             'platform' => $b->platform,
             'use_case' => $b->use_case,
             'status' => $b->status,

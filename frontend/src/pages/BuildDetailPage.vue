@@ -7,7 +7,7 @@
         <RouterLink to="/builds">{{ t('nav.builds') }}</RouterLink>
         <template v-if="build">
           <span class="breadcrumb__sep">/</span>
-          <span>{{ build.name }}</span>
+          <span>{{ localized(build, 'name') }}</span>
         </template>
       </nav>
     </div>
@@ -34,8 +34,8 @@
             <span class="text-sm text-accent">{{ useCaseLabel }}</span>
             <span class="text-sm muted">{{ t('builds.partsCount', { count: build.parts_count ?? build.items?.length ?? 0 }) }}</span>
           </div>
-          <h1>{{ build.name }}</h1>
-          <p v-if="build.description" class="mt-4">{{ build.description }}</p>
+            <h1>{{ localized(build, 'name') }}</h1>
+            <p v-if="localized(build, 'description')" class="mt-4">{{ localized(build, 'description') }}</p>
         </div>
         <div class="row">
           <RouterLink class="btn btn--outline" :to="{ path: '/build', query: { from: build.slug } }">

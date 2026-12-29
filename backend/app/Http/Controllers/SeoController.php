@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Build;
+use App\Models\Brand;
 use App\Models\MainCategory;
 use App\Models\Product;
 use App\Models\Setting;
@@ -37,9 +38,9 @@ class SeoController extends Controller
                 ['name' => 'الرئيسية', 'path' => '/'],
             ];
             if ($product->mainCategory) {
-                $breadcrumbs[] = ['name' => $product->mainCategory->name, 'path' => '/categories/'.$product->mainCategory->slug];
+                $breadcrumbs[] = ['name' => $product->mainCategory->name, 'path' => '/category/'.$product->mainCategory->slug];
             }
-            $breadcrumbs[] = ['name' => $name, 'path' => '/products/'.$product->slug];
+            $breadcrumbs[] = ['name' => $name, 'path' => '/product/'.$product->slug];
 
             $jsonLd = [
                 [
@@ -52,7 +53,7 @@ class SeoController extends Controller
                     'brand' => ['@type' => 'Brand', 'name' => $brandName],
                     'offers' => [
                         '@type' => 'Offer',
-                        'url' => $this->frontendUrl('/products/'.$product->slug),
+                        'url' => $this->frontendUrl('/product/'.$product->slug),
                         'priceCurrency' => 'EGP',
                         'price' => $price,
                         'availability' => $inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
@@ -67,7 +68,7 @@ class SeoController extends Controller
                 'title' => $name.' | '.$store,
                 'description' => $desc,
                 'image' => $img,
-                'url' => $this->frontendUrl('/products/'.$product->slug),
+                'url' => $this->frontendUrl('/product/'.$product->slug),
                 'type' => 'product',
                 'json_ld' => $jsonLd,
                 'body_heading' => $name,
@@ -164,7 +165,7 @@ class SeoController extends Controller
             $desc = $this->excerpt($category->description ?: ('تسوق '.$name.' بأفضل الأسعار في مصر من '.$store.' — '.(int) $category->products_count.' منتج متاح مع ضمان والتوصيل لكل المحافظات.'));
             $breadcrumbs = [
                 ['name' => 'الرئيسية', 'path' => '/'],
-                ['name' => $name, 'path' => '/categories/'.$category->slug],
+                ['name' => $name, 'path' => '/category/'.$category->slug],
             ];
             $jsonLd = [$this->breadcrumbLd($breadcrumbs)];
 
@@ -173,7 +174,7 @@ class SeoController extends Controller
                 'title' => $name.' | '.$store,
                 'description' => $desc,
                 'image' => $img,
-                'url' => $this->frontendUrl('/categories/'.$category->slug),
+                'url' => $this->frontendUrl('/category/'.$category->slug),
                 'type' => 'website',
                 'json_ld' => $jsonLd,
                 'body_heading' => $name,
@@ -230,10 +231,13 @@ class SeoController extends Controller
         ];
 
         foreach (MainCategory::where('is_active', true)->orderBy('id')->get() as $c) {
-            $urls[] = ['loc' => $base.'/categories/'.$c->slug, 'lastmod' => $c->updated_at?->toAtomString(), 'changefreq' => 'daily', 'priority' => '0.8'];
+            $urls[] = ['loc' => $base.'/category/'.$c->slug, 'lastmod' => $c->updated_at?->toAtomString(), 'changefreq' => 'daily', 'priority' => '0.8'];
+        }
+        foreach (Brand::where('is_active', true)->orderBy('id')->get(['slug', 'updated_at']) as $brand) {
+            $urls[] = ['loc' => $base.'/brand/'.$brand->slug, 'lastmod' => $brand->updated_at?->toAtomString(), 'changefreq' => 'weekly', 'priority' => '0.6'];
         }
         foreach (Product::published()->orderBy('id')->get(['slug', 'updated_at']) as $p) {
-            $urls[] = ['loc' => $base.'/products/'.$p->slug, 'lastmod' => $p->updated_at?->toAtomString(), 'changefreq' => 'daily', 'priority' => '0.8'];
+            $urls[] = ['loc' => $base.'/product/'.$p->slug, 'lastmod' => $p->updated_at?->toAtomString(), 'changefreq' => 'daily', 'priority' => '0.8'];
         }
         foreach (Build::published()->orderBy('id')->get(['slug', 'updated_at']) as $b) {
             $urls[] = ['loc' => $base.'/builds/'.$b->slug, 'lastmod' => $b->updated_at?->toAtomString(), 'changefreq' => 'daily', 'priority' => '0.8'];

@@ -32,7 +32,7 @@
           {{ t('auth.noAccount') }}
           <RouterLink class="link" :to="{ path: '/register', query: route.query.redirect ? { redirect: route.query.redirect } : {} }">{{ t('auth.createOne') }}</RouterLink>
         </p>
-        <p class="text-xs muted mb-0 text-center">{{ t('auth.forgot') }}</p>
+        <p class="text-xs muted mb-0 text-center"><RouterLink class="link" to="/forgot-password">{{ t('auth.forgot') }}</RouterLink></p>
       </div>
     </div>
   </div>

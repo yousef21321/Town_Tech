@@ -1197,7 +1197,7 @@ button.build-row--empty:hover .build-row__add { border-color: var(--accent-line)
   inset-inline: 0;
   z-index: 50;
   display: none;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: var(--surface);
   border-block-start: 1px solid var(--border);
   padding-block: var(--s-2);
@@ -1212,6 +1212,28 @@ button.build-row--empty:hover .build-row__add { border-color: var(--accent-line)
   color: var(--text-3);
 }
 .mobile-nav__item--active { color: var(--accent); }
+.mobile-search-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  align-items: start;
+  padding: calc(var(--header-h) + var(--s-3)) var(--s-4) var(--s-4);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+}
+.mobile-search-panel {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  inline-size: min(100%, 520px);
+  margin-inline: auto;
+  padding: var(--s-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.mobile-search-panel .input { min-inline-size: 0; }
 @media (max-width: 900px) {
   .site-header { --header-h: 64px; }
   .mobile-nav { display: grid; }
@@ -1950,6 +1972,33 @@ button.build-row--empty:hover { background: var(--accent-soft); border-color: va
    ══════════════════════════════════════════════════════════════════ */
 .brands-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+}
+.brand-card {
+  display: grid;
+  min-block-size: 76px;
+  place-items: center;
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  transition: border-color var(--dur-fast), transform var(--dur-fast);
+}
+.brand-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.brand-card img {
+  inline-size: min(100%, 120px);
+  block-size: 48px;
+  object-fit: contain;
+  background: var(--surface);
+}
+.catalogue-brand-logo {
+  display: block;
+  inline-size: min(100%, 120px);
+  block-size: 72px;
+  object-fit: contain;
+  margin-block-start: var(--s-3);
+  padding: var(--s-2);
+  background: var(--surface);
+  border-radius: var(--r-md);
 }
 .admin-grid-2 {
   display: grid;

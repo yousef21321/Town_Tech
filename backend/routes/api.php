@@ -30,6 +30,8 @@ use Illuminate\Support\Facades\Route;
 */
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/password/email', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:5,1');
+Route::post('/auth/password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1');
 
 Route::get('/settings', [PublicController::class, 'settings']);
 Route::get('/home', [PublicController::class, 'home']);

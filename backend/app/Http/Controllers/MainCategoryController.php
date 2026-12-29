@@ -17,6 +17,7 @@ class MainCategoryController extends Controller
     public function index(): JsonResponse
     {
         $categories = MainCategory::where('is_active', true)
+            ->whereHas('products', fn ($q) => $q->published())
             ->withCount(['products as products_count' => fn ($q) => $q->published()])
             ->orderBy('sort_order')->orderBy('id')
             ->get()

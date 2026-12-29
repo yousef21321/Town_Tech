@@ -5,8 +5,10 @@ use Illuminate\Support\Facades\Route;
 
 // Server-side crawler / Open Graph entry points. Non-crawlers receive the SPA shell.
 Route::get('/products/{slug}', [SeoController::class, 'product']);
+Route::get('/product/{slug}', [SeoController::class, 'product']);
 Route::get('/builds/{slug}', [SeoController::class, 'build']);
 Route::get('/categories/{slug}', [SeoController::class, 'category']);
+Route::get('/category/{slug}', [SeoController::class, 'category']);
 
 // A crawler-safe fallback for any other page: SPA shell for browsers, default OG tags for bots.
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap']);

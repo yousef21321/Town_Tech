@@ -102,7 +102,7 @@
             :to="`/brand/${brand.slug}`"
             :aria-label="brand.name"
           >
-            <img v-if="brand.logo" :src="assetUrl(brand.logo)" :alt="brand.name" width="120" height="48" loading="lazy" />
+            <img v-if="brand.logo_url || brand.image" :src="assetUrl(brand.logo_url || brand.image)" :alt="brand.name" width="120" height="48" loading="lazy" />
             <span v-else class="lat" style="font-weight: 600">{{ brand.name }}</span>
           </RouterLink>
         </div>

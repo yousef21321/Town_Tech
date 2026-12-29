@@ -19,8 +19,8 @@
         </div>
         <span class="text-xs muted">{{ t('builds.partsCount', { count: build.parts_count ?? 0 }) }}</span>
       </div>
-      <h3 class="h4"><RouterLink :to="`/builds/${build.slug}`">{{ build.name }}</RouterLink></h3>
-      <p v-if="build.description" class="text-sm muted mb-0 b-card__desc">{{ build.description }}</p>
+      <h3 class="h4"><RouterLink :to="`/builds/${build.slug}`">{{ localized(build, 'name') }}</RouterLink></h3>
+      <p v-if="localized(build, 'description')" class="text-sm muted mb-0 b-card__desc">{{ localized(build, 'description') }}</p>
     </div>
     <div class="card__foot row row--between">
       <Price :value="build.total_egp" />
@@ -31,7 +31,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { t } from '@/i18n'
+import { t, localized } from '@/i18n'
 import { assetUrl } from '@/utils/assetUrl'
 import Price from './Price.vue'
 import Icon from './Icon.vue'

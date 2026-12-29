@@ -18,6 +18,7 @@
         <div class="row row--between row--top">
           <div>
             <h1>{{ heading }}</h1>
+            <img v-if="mode === 'brand' && (meta?.logo_url || meta?.image)" class="catalogue-brand-logo" :src="assetUrl(meta.logo_url || meta.image)" :alt="meta.name" width="120" height="72" />
             <p v-if="subheading" class="muted mb-0 mt-4">{{ subheading }}</p>
           </div>
           <span v-if="!loading" class="text-sm muted">{{ t('product.resultsCount', { count: total }) }}</span>
@@ -177,6 +178,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { apiError } from '@/api'
 import { localized, t, locale } from '@/i18n'
+import { assetUrl } from '@/utils/assetUrl'
 import { publicCategories, loadPublicCategories } from '@/stores/settings'
 import ProductCard from '@/components/ProductCard.vue'
 import SkeletonCard from '@/components/SkeletonCard.vue'

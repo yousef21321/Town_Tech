@@ -53,18 +53,22 @@
               <span v-if="errors.name" class="help help--error">{{ errors.name }}</span>
             </div>
             <div class="field">
+              <label class="label" for="b-name-en">{{ t('admin.buildNameEn') }} <span class="label__opt">{{ t('common.optional') }}</span></label>
+              <input id="b-name-en" v-model.trim="form.name_en" class="input" type="text" dir="ltr" />
+            </div>
+            <div class="field">
               <label class="label" for="b-slug">{{ t('common.slug') }} <span class="label__opt">{{ t('common.optional') }}</span></label>
               <input id="b-slug" v-model.trim="form.slug" class="input" :class="{ 'input--error': errors.slug }" type="text" dir="ltr" />
               <span v-if="errors.slug" class="help help--error">{{ errors.slug }}</span>
             </div>
             <div class="field">
-              <label class="label" for="b-platform">المنصة <span class="text-danger">*</span></label>
+              <label class="label" for="b-platform">{{ t('admin.platform') }} <span class="text-danger">*</span></label>
               <select id="b-platform" v-model="form.platform" class="select" :class="{ 'input--error': errors.platform }" @change="onPlatformChange">
-                <option value="">اختار المنصة</option>
+                <option value="">{{ t('admin.choosePlatform') }}</option>
                 <option v-if="form.platform && !(config.platforms || []).some(p => p.value === form.platform)" :value="form.platform">{{ form.platform }}</option>
-                <option v-for="p in (config.platforms || [])" :key="p.value" :value="p.value">{{ p.label_ar || p.label_en || p.value }}</option>
+                <option v-for="p in (config.platforms || [])" :key="p.value" :value="p.value">{{ localized(p, 'label') || p.value }}</option>
               </select>
-              <span class="help">اختارها الأول. المعالج والمذربورد بس هيتقفلوا على المنصة.</span>
+              <span class="help">{{ t('admin.buildPlatformHelp') }}</span>
               <span v-if="errors.platform" class="help help--error">{{ errors.platform }}</span>
             </div>
 
@@ -92,6 +96,10 @@
             <div class="field field--full">
               <label class="label" for="b-desc">{{ t('admin.buildDescription') }} <span class="label__opt">{{ t('common.optional') }}</span></label>
               <textarea id="b-desc" v-model.trim="form.description" class="textarea" rows="3"></textarea>
+            </div>
+            <div class="field field--full">
+              <label class="label" for="b-desc-en">{{ t('admin.buildDescriptionEn') }} <span class="label__opt">{{ t('common.optional') }}</span></label>
+              <textarea id="b-desc-en" v-model.trim="form.description_en" class="textarea" rows="3" dir="ltr"></textarea>
             </div>
             <label class="check-row">
               <input v-model="form.is_featured" type="checkbox" :disabled="detail?.status === 'custom'" />
@@ -356,7 +364,7 @@ import api, { apiError, extractErrors } from '@/api'
 import { localized, t } from '@/i18n'
 import { assetUrl } from '@/utils/assetUrl'
 import { settings, loadSettings } from '@/stores/settings'
-import { toastOk, toastError } from '@/stores/ui'
+import { toastOk, toastError, confirmDialog } from '@/stores/ui'
 import Price from '@/components/Price.vue'
 import QtyStepper from '@/components/QtyStepper.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
@@ -385,7 +393,7 @@ const picker = reactive({ open: false, slot: '', label: '', current: null })
 const isNew = computed(() => !route.params.id)
 
 const form = reactive({
-  name: '', slug: '', description: '', platform: '', use_case: 'gaming',
+  name: '', name_en: '', slug: '', description: '', description_en: '', platform: '', use_case: 'gaming',
   assembly_fee_egp: '0', discount_egp: '0', is_featured: false, sort_order: '0',
 })
 
@@ -423,7 +431,7 @@ const isDirty = computed(() => {
 
 function snapshot() {
   return {
-    name: form.name, slug: form.slug, description: form.description,
+    name: form.name, name_en: form.name_en, slug: form.slug, description: form.description, description_en: form.description_en,
     platform: form.platform,
     use_case: form.use_case, assembly_fee_egp: String(form.assembly_fee_egp),
     discount_egp: String(form.discount_egp), is_featured: !!form.is_featured,
@@ -445,8 +453,10 @@ function slotIcon(key) {
 function fillForm(data) {
   Object.assign(form, {
     name: data.name || '',
+    name_en: data.name_en || '',
     slug: data.slug || '',
     description: data.description || '',
+    description_en: data.description_en || '',
     platform: data.platform || '',
     use_case: data.use_case || 'gaming',
     assembly_fee_egp: String(Number(data.assembly_fee_egp ?? 0)),
@@ -464,7 +474,7 @@ function clearErrors() {
 
 function openPicker(slot) {
   if (['cpu','motherboard'].includes(slot.key) && !form.platform) {
-    toastError('اختار منصة التجميعة الأول.')
+    toastError(t('admin.chooseBuildPlatformFirst'))
     return
   }
   picker.slot = slot.key
@@ -474,12 +484,12 @@ function openPicker(slot) {
 }
 
 const prevPlatform = ref(form.platform)
-function onPlatformChange() {
+async function onPlatformChange() {
   if (!detail.value) { prevPlatform.value = form.platform; return }
   const hadLocked = !!(itemMap.value.cpu || itemMap.value.motherboard)
   const old = detail.value.platform || prevPlatform.value
   if (hadLocked && old && form.platform && old !== form.platform) {
-    const ok = window.confirm('لو غيّرت المنصة، المعالج والمذربورد هيتشالوا. تحب تكمل؟')
+    const ok = await confirmDialog({ title: t('admin.platformChangeTitle'), message: t('admin.platformChangeText'), confirmLabel: t('common.confirm'), cancelLabel: t('common.cancel'), danger: true })
     if (!ok) { form.platform = old; return }
   }
   prevPlatform.value = form.platform
@@ -542,8 +552,10 @@ async function saveBasics() {
   try {
     const body = {
       name: form.name,
+      name_en: form.name_en || null,
       slug: form.slug || null,
       description: form.description || null,
+      description_en: form.description_en || null,
       platform: form.platform || null,
       confirm_platform_change: true,
       use_case: form.use_case,
@@ -633,7 +645,7 @@ async function init() {
     config.value = cfgRes.data || { slots: [], use_cases: [] }
     if (isNew.value) {
       Object.assign(form, {
-        name: '', slug: '', description: '', platform: '', use_case: 'gaming',
+        name: '', name_en: '', slug: '', description: '', description_en: '', platform: '', use_case: 'gaming',
         assembly_fee_egp: String(Number(settings.assembly_fee_default_value || 300)),
         discount_egp: '0', is_featured: false, sort_order: '0',
       })

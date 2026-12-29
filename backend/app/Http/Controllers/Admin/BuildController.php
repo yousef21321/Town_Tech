@@ -86,8 +86,10 @@ class BuildController extends Controller
         $data = $request->validated();
         $build = Build::create([
             'name' => trim($data['name']),
+            'name_en' => $data['name_en'] ?? null,
             'slug' => ! empty($data['slug']) ? $data['slug'] : null,
             'description' => $data['description'] ?? null,
+            'description_en' => $data['description_en'] ?? null,
             'platform' => $data['platform'],
             'use_case' => $data['use_case'],
             'status' => 'draft',
@@ -124,7 +126,9 @@ class BuildController extends Controller
         }
         $payload = [
             'name' => trim($data['name']),
+            'name_en' => $data['name_en'] ?? null,
             'description' => $data['description'] ?? null,
+            'description_en' => $data['description_en'] ?? null,
             'platform' => $newPlatform,
             'use_case' => $data['use_case'],
             'assembly_fee_egp' => Money::decimal($data['assembly_fee_egp'] ?? 0),

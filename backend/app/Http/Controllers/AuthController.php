@@ -9,6 +9,7 @@ use App\Services\CartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -134,6 +135,40 @@ class AuthController extends Controller
     {
         $request->user()?->currentAccessToken()?->delete();
         return response()->json(['message' => 'تم تسجيل الخروج.']);
+    }
+
+    public function requestPasswordReset(Request $request): JsonResponse
+    {
+        $data = $request->validate(['email' => ['required', 'email', 'max:150']]);
+        if (in_array(config('mail.default'), ['log', 'array'], true)) {
+            return response()->json(['code' => 'password_reset_mail_unconfigured'], 503);
+        }
+        try {
+            $status = Password::broker()->sendResetLink(['email' => $data['email']]);
+        } catch (\Throwable $e) {
+            return response()->json(['code' => 'password_reset_mail_failed'], 503);
+        }
+        if ($status === Password::RESET_LINK_SENT || $status === Password::INVALID_USER) {
+            return response()->json(['status' => $status]);
+        }
+        return response()->json(['status' => $status], $status === Password::RESET_THROTTLED ? 429 : 422);
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email', 'max:150'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+        $status = Password::broker()->reset($data, function (User $user, string $password): void {
+            $user->forceFill(['password' => $password, 'password_changed_at' => now()])->save();
+            $user->tokens()->delete();
+        });
+        if ($status !== Password::PASSWORD_RESET) {
+            return response()->json(['status' => $status], 422);
+        }
+        return response()->json(['status' => $status]);
     }
 
     public function stopImpersonation(Request $request): JsonResponse

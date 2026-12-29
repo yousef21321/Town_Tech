@@ -62,13 +62,13 @@
             </div>
 
             <div v-if="isPlatformCategory" class="field">
-              <label class="label" for="p-platform">المنصة <span class="text-danger">*</span></label>
+              <label class="label" for="p-platform">{{ t('admin.platform') }} <span class="text-danger">*</span></label>
               <select id="p-platform" v-model="form.platform" class="select" :class="{ 'input--error': errors.platform }">
-                <option value="">اختار المنصة</option>
+                <option value="">{{ t('admin.choosePlatform') }}</option>
                 <option v-if="form.platform && form.platform !== 'shared' && !platforms.some(p => p.slug === form.platform)" :value="form.platform">{{ form.platform }}</option>
                 <option v-for="p in platforms" :key="p.slug" :value="p.slug">{{ p.name }}</option>
               </select>
-              <span class="help">للمعالجات والمذربوردات فقط: اختر المنصة المناسبة للسوكت.</span>
+              <span class="help">{{ t('admin.productPlatformHelp') }}</span>
               <span v-if="errors.platform" class="help help--error">{{ errors.platform }}</span>
             </div>
             <div class="field">

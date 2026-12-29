@@ -57,6 +57,14 @@
       </div>
     </header>
 
+    <div v-if="mobileSearchOpen" class="mobile-search-backdrop" @click.self="mobileSearchOpen = false">
+      <form class="mobile-search-panel search" role="search" @submit.prevent="submitSearch">
+        <span class="search__icon"><Icon name="search" :size="18" /></span>
+        <input ref="mobileSearchInput" v-model.trim="searchQuery" class="input" type="search" :placeholder="t('common.search')" :aria-label="t('nav.search')" />
+        <button type="button" class="btn btn--ghost btn--sm" @click="mobileSearchOpen = false">{{ t('common.close') }}</button>
+      </form>
+    </div>
+
     <main id="main">
       <RouterView />
     </main>
@@ -129,12 +137,16 @@
         <Icon name="layers" :size="20" />
         <span>{{ t('nav.builds') }}</span>
       </RouterLink>
+      <button class="mobile-nav__item" type="button" :aria-label="t('nav.search')" @click="openMobileSearch">
+        <Icon name="search" :size="20" />
+        <span>{{ t('nav.search') }}</span>
+      </button>
     </nav>
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { locale, localized, setLocale, t } from '@/i18n'
 import { theme, toggleTheme } from '@/stores/ui'
@@ -151,6 +163,8 @@ import FloatingWhatsApp from '@/components/FloatingWhatsApp.vue'
 const route = useRoute()
 const router = useRouter()
 const searchQuery = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const mobileSearchOpen = ref(false)
+const mobileSearchInput = ref(null)
 const year = new Date().getFullYear()
 
 function isActive(path) {
@@ -160,8 +174,16 @@ function isUnder(prefix) {
   return route.path === prefix || route.path.startsWith(prefix)
 }
 function submitSearch() {
+  mobileSearchOpen.value = false
   router.push({ path: '/products', query: searchQuery.value ? { q: searchQuery.value } : {} })
 }
+async function openMobileSearch() {
+  searchQuery.value = typeof route.query.q === 'string' ? route.query.q : ''
+  mobileSearchOpen.value = true
+  await nextTick()
+  mobileSearchInput.value?.focus()
+}
+watch(() => route.fullPath, () => { searchQuery.value = typeof route.query.q === 'string' ? route.query.q : '' })
 
 async function handleStopImpersonation() {
   await stopImpersonation()
