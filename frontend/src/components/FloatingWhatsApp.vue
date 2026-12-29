@@ -15,7 +15,7 @@ const context = ref(null)
 const message = computed(() => {
   const url = typeof window === 'undefined' ? '' : `${window.location.origin}${route.fullPath}`
   if (route.name === 'product' && context.value) return t('whatsapp.productMessage', { name: localized(context.value, 'name'), url })
-  if (route.name === 'build-detail' && context.value) return t('whatsapp.buildMessage', { name: context.value.name, url })
+  if (route.name === 'build-detail' && context.value) return t('whatsapp.buildMessage', { name: localized(context.value, 'name'), url })
   return t('whatsapp.genericMessage')
 })
 const href = computed(() => whatsappUrl.value ? `${whatsappUrl.value}?text=${encodeURIComponent(message.value)}` : '')
