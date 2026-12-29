@@ -344,12 +344,27 @@ class Presenter
     public static function orderItem(OrderItem $item): array
     {
         $lineTotal = Money::toPiasters($item->unit_price_egp) * max(1, (int) $item->quantity);
+
+        $image = null;
+        $imageThumb = null;
+        if ($item->item_type === 'product' && $item->item_id) {
+            $product = Product::with('images')->find($item->item_id);
+            $image = $product?->mainImagePath();
+            $imageThumb = $image ? app(ImageService::class)->thumbPath($image) : null;
+        } elseif ($item->item_type === 'build' && $item->item_id) {
+            $build = Build::find($item->item_id);
+            $image = $build?->image_url;
+            $imageThumb = $image;
+        }
+
         return [
             'id' => $item->id,
             'item_type' => $item->item_type,
             'item_id' => $item->item_id,
             'variant_id' => $item->variant_id,
             'name' => $item->name_snapshot,
+            'image' => $image,
+            'image_thumb' => $imageThumb,
             'unit_price_egp' => Money::decimal($item->unit_price_egp),
             'quantity' => (int) $item->quantity,
             'line_total_egp' => Money::fromPiasters($lineTotal),

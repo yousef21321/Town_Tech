@@ -36,6 +36,7 @@
             <div class="field">
               <label class="label" for="s-wa">{{ t('admin.whatsapp') }}</label>
               <input id="s-wa" v-model.trim="form.whatsapp" class="input" type="tel" inputmode="tel" dir="ltr" placeholder="2010xxxxxxxx" />
+              <span class="help">{{ t('admin.whatsappHelp') }}</span>
             </div>
             <div class="field field--full">
               <label class="label" for="s-address">{{ t('admin.storeAddress') }}</label>

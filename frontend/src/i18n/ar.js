@@ -328,6 +328,10 @@ export default {
   'order.shipping': 'الشحن',
   'order.free': 'مجاني',
   'order.printHint': 'يمكنك طباعة هذه الصفحة كفاتورة للطلب.',
+  'order.sendWhatsApp': 'إرسال الفاتورة عبر واتساب',
+  'order.whatsappNotSet': 'أضف رقم واتساب من إعدادات لوحة التحكم أولاً',
+  'order.downloadInvoice': 'تحميل الفاتورة كصورة',
+  'order.invoiceTitle': 'فاتورة طلب',
 
   // Auth
   'auth.loginTitle': 'تسجيل الدخول',
@@ -735,6 +739,7 @@ export default {
   'admin.storeNameEn': 'اسم المتجر (إنجليزي)',
   'admin.phone': 'رقم التواصل',
   'admin.whatsapp': 'رقم واتساب',
+  'admin.whatsappHelp': 'يُستخدم هذا الرقم لاستقبال الفواتير وتفاصيل الطلبات عبر واتساب من صفحة تأكيد الطلب.',
   'admin.storeAddress': 'عنوان المتجر',
   'admin.deliveryNote': 'ملاحظة التوصيل',
   'admin.currency': 'العملة',

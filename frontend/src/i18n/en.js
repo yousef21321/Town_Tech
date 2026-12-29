@@ -328,6 +328,10 @@ export default {
   'order.shipping': 'Shipping',
   'order.free': 'Free',
   'order.printHint': 'You can print this page as an invoice for your order.',
+  'order.sendWhatsApp': 'Send invoice via WhatsApp',
+  'order.whatsappNotSet': 'Set the WhatsApp number in admin settings first',
+  'order.downloadInvoice': 'Download invoice image',
+  'order.invoiceTitle': 'Order Invoice',
 
   // Auth
   'auth.loginTitle': 'Sign in',
@@ -735,6 +739,7 @@ export default {
   'admin.storeNameEn': 'Store name (English)',
   'admin.phone': 'Contact phone',
   'admin.whatsapp': 'WhatsApp number',
+  'admin.whatsappHelp': 'This number receives order invoices/details via WhatsApp from the order confirmation page.',
   'admin.storeAddress': 'Store address',
   'admin.deliveryNote': 'Delivery note',
   'admin.currency': 'Currency',
