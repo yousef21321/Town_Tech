@@ -48,6 +48,11 @@
               <Icon name="user" :size="20" />
             </RouterLink>
 
+            <RouterLink v-if="compareCount > 0" class="icon-btn" to="/compare" :aria-label="t('compare.title')" :title="t('compare.title')">
+              <Icon name="compare" :size="20" />
+              <span class="icon-btn__count">{{ compareCount }}</span>
+            </RouterLink>
+
             <RouterLink class="icon-btn" to="/cart" :aria-label="t('nav.cart')" :title="t('nav.cart')">
               <Icon name="cart" :size="20" />
               <span v-if="cart.count > 0" class="icon-btn__count">{{ cart.count }}</span>
@@ -156,6 +161,7 @@ import {
 } from '@/stores/settings'
 import { initAuth, isLoggedIn, clearAuth, user, impersonating, stopImpersonation } from '@/stores/auth'
 import { cart, refreshCart, cartLoaded } from '@/stores/cart'
+import { compareCount } from '@/stores/compare'
 import Icon from '@/components/Icon.vue'
 import CompareBar from '@/components/CompareBar.vue'
 import FloatingWhatsApp from '@/components/FloatingWhatsApp.vue'
