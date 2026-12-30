@@ -16,7 +16,7 @@ class CouponController extends Controller
 {
     private function payload(Coupon $c): array
     {
-        $c->loadMissing(['categories:id,name', 'products:id,name']);
+        $c->loadMissing(['categories:id,name,name_en', 'products:id,name,name_en']);
         $used = $c->redemptions_count ?? $c->redemptions()->count();
         $totalDiscount = $c->redemptions_sum_discount_amount ?? $c->redemptions()->sum('discount_amount');
         return [
@@ -35,8 +35,8 @@ class CouponController extends Controller
             'is_active' => (bool) $c->is_active,
             'category_ids' => $c->categories->pluck('id')->values(),
             'product_ids' => $c->products->pluck('id')->values(),
-            'categories' => $c->categories->map(fn ($x) => ['id' => $x->id, 'name' => $x->name])->values(),
-            'products' => $c->products->map(fn ($x) => ['id' => $x->id, 'name' => $x->name])->values(),
+            'categories' => $c->categories->map(fn ($x) => ['id' => $x->id, 'name' => $x->name, 'name_en' => $x->name_en])->values(),
+            'products' => $c->products->map(fn ($x) => ['id' => $x->id, 'name' => $x->name, 'name_en' => $x->name_en])->values(),
             'used_count' => (int) $used,
             'total_discount_egp' => Money::decimal($totalDiscount),
             'created_at' => $c->created_at?->toIso8601String(),

@@ -219,19 +219,19 @@
                 <span class="summary__value"><Price :value="preview?.total_egp || '0.00'" size="lg" /></span>
               </div>
               <p v-if="Number(preview?.saving_egp || 0) > 0" class="text-sm text-ok mb-0">
-                {{ t('build.saving', { amount: formatMoney(preview.saving_egp) }) }}
+                {{ t('build.savingAmount', { amount: formatMoney(preview.saving_egp) }) }}
               </p>
 
-              <button type="button" class="btn btn--primary btn--lg btn--block" :disabled="addDisabled || busy" @click="addToCart">
+              <button type="button" class="btn btn--primary btn--lg btn--block" :disabled="addDisabled || !!busy" @click="addToCart">
                 <Icon name="cart" :size="18" />
                 {{ busy === 'cart' ? t('build.adding') : t('build.addToCart') }}
               </button>
               <div class="row">
-                <button type="button" class="btn btn--outline btn--sm" :disabled="!hasItems || busy" @click="saveBuild">
+                <button type="button" class="btn btn--outline btn--sm" :disabled="!hasItems || !!busy" @click="saveBuild">
                   <Icon name="box" :size="18" />
                   {{ busy === 'save' ? t('build.saving') : t('build.save') }}
                 </button>
-                <button type="button" class="btn btn--ghost btn--sm" :disabled="!hasItems || busy" @click="quoteOpen = true">
+                <button type="button" class="btn btn--ghost btn--sm" :disabled="!hasItems || !!busy" @click="quoteOpen = true">
                   <Icon name="receipt" :size="18" />
                   {{ t('build.quote') }}
                 </button>

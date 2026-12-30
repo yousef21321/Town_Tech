@@ -310,7 +310,7 @@ class Presenter
                 'customer_phone' => $b->customer_phone,
                 'notes' => $b->notes,
                 'quote_requested' => (bool) $b->quote_requested,
-                'request_status' => $b->request_status,
+                'request_status' => $b->request_status ?: ($b->status === 'custom' ? 'new' : null),
                 'converted_order_id' => $b->converted_order_id,
                 'created_at' => $b->created_at?->toIso8601String(),
                 'updated_at' => $b->updated_at?->toIso8601String(),

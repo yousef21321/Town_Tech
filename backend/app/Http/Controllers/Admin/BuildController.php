@@ -62,7 +62,14 @@ class BuildController extends Controller
             });
         }
         if ($tab === 'requests' && $request->filled('request_status')) {
-            $query->where('request_status', $request->input('request_status'));
+            $requestedStatus = (string) $request->input('request_status');
+            if ($requestedStatus === 'new') {
+                $query->where(function ($w) {
+                    $w->where('request_status', 'new')->orWhereNull('request_status');
+                });
+            } else {
+                $query->where('request_status', $requestedStatus);
+            }
         }
 
         $query->orderByDesc('id');
@@ -74,7 +81,7 @@ class BuildController extends Controller
             'published' => Build::where('status', 'published')->count(),
             'draft' => Build::where('status', 'draft')->count(),
             'requests' => Build::where('status', 'custom')->count(),
-            'new_requests' => Build::where('status', 'custom')->where('request_status', 'new')->count(),
+            'new_requests' => Build::newRequests()->count(),
         ];
 
         $paginator->through(fn (Build $b) => Presenter::buildCard($b, true));
@@ -115,6 +122,8 @@ class BuildController extends Controller
         $data = $request->validated();
         return DB::transaction(function () use ($request, $build, $data): JsonResponse {
         $newPlatform = $data['platform'];
+        $status = $data['status'] ?? $build->status;
+        $removedLockedParts = false;
         if ($build->platform && $build->platform !== $newPlatform) {
             $locked = $build->items()->whereIn('slot', ['cpu', 'motherboard'])->exists();
             if ($locked && ! $request->boolean('confirm_platform_change')) {
@@ -124,7 +133,14 @@ class BuildController extends Controller
             }
             if ($locked) {
                 $build->items()->whereIn('slot', ['cpu', 'motherboard'])->delete();
+                $removedLockedParts = true;
             }
+        }
+        if ($removedLockedParts && $status === 'published') {
+            // The build is no longer publishable without a CPU/motherboard;
+            // keep the platform change and return it to draft instead of
+            // rolling the whole save back silently.
+            $status = 'draft';
         }
         $payload = [
             'name' => trim($data['name']),
@@ -132,7 +148,7 @@ class BuildController extends Controller
             'description' => $data['description'] ?? null,
             'description_en' => $data['description_en'] ?? null,
             'platform' => $newPlatform,
-            'status' => $data['status'] ?? $build->status,
+            'status' => $status,
             'use_case' => $data['use_case'],
             'assembly_fee_egp' => Money::decimal($data['assembly_fee_egp'] ?? 0),
             'discount_egp' => Money::decimal($data['discount_egp'] ?? 0),
@@ -143,6 +159,12 @@ class BuildController extends Controller
             $payload['slug'] = $data['slug'];
         }
         $build->update($payload);
+        $build->refresh();
+        if ((string) $build->platform !== (string) $newPlatform) {
+            throw ValidationException::withMessages([
+                'platform' => 'تعذر حفظ منصة التجميعة. حاول مرة أخرى.',
+            ]);
+        }
         $this->builds->recompute($build);
         if ($build->status === 'published') {
             $build = $this->builds->publish($build->fresh());
@@ -272,7 +294,14 @@ class BuildController extends Controller
         $query = Build::where('status', 'custom')
             ->with(['items.product.brand', 'items.product.images', 'items.product.mainCategory', 'convertedOrder']);
         if ($request->filled('request_status')) {
-            $query->where('request_status', $request->input('request_status'));
+            $requestedStatus = (string) $request->input('request_status');
+            if ($requestedStatus === 'new') {
+                $query->where(function ($w) {
+                    $w->where('request_status', 'new')->orWhereNull('request_status');
+                });
+            } else {
+                $query->where('request_status', $requestedStatus);
+            }
         }
         if ($request->input('only_quotes') === '1') {
             $query->where('quote_requested', true);

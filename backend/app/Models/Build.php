@@ -50,6 +50,18 @@ class Build extends Model
         return $query->where('status', 'custom');
     }
 
+    /**
+     * New build requests, using the same mapping as the admin list: a custom
+     * build with no explicit request status is treated as a new request.
+     */
+    public function scopeNewRequests($query)
+    {
+        return $query->where('status', 'custom')
+            ->where(function ($w) {
+                $w->where('request_status', 'new')->orWhereNull('request_status');
+            });
+    }
+
     public function isCustom(): bool
     {
         return $this->status === 'custom';

@@ -576,6 +576,9 @@ async function saveBasics() {
     }
     if (isNew.value) {
       const { data } = await api.post('/api/admin/builds', body)
+      if ((data.platform || '') !== (body.platform || '')) {
+        throw new Error(t('admin.platformSaveFailed'))
+      }
       toastOk(t('admin.buildCreated'))
       await router.replace(`/admin/builds/${data.id}/edit`)
       detail.value = data
@@ -583,6 +586,9 @@ async function saveBasics() {
       prevPlatform.value = data.platform || ''
     } else {
       const { data } = await api.put(`/api/admin/builds/${detail.value.id}`, body)
+      if ((data.platform || '') !== (body.platform || '')) {
+        throw new Error(t('admin.platformSaveFailed'))
+      }
       detail.value = data
       fillForm(data)
       toastOk(t('admin.buildSaved'))

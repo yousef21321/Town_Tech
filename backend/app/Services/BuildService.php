@@ -674,7 +674,7 @@ class BuildService
                 'customer_phone' => $data['customer_phone'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'quote_requested' => $action === 'quote',
-                'request_status' => $action === 'quote' ? 'new' : null,
+                'request_status' => 'new',
             ]);
             $build->name = (trim((string) ($data['build_name'] ?? '')) ?: 'تجميعة مخصصة').' #'.$build->id;
             $build->save();
