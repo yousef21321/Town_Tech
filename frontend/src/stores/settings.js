@@ -48,13 +48,15 @@ export function loadSettings(force = false) {
 
 export function loadPublicCategories(force = false) {
   if (categoriesPromise && !force) return categoriesPromise
-  categoriesPromise = api.get('/api/categories')
+  // Create a new promise that resolves to fresh data
+  const promise = api.get('/api/categories')
     .then(({ data }) => {
       publicCategories.value = Array.isArray(data) ? data : []
       return publicCategories.value
     })
     .catch(() => publicCategories.value)
-  return categoriesPromise
+  categoriesPromise = promise
+  return promise
 }
 
 export function loadGovernorates(force = false) {

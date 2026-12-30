@@ -91,13 +91,15 @@ class Presenter
     {
         $p->loadMissing(['brand', 'mainCategory', 'images']);
         $img = $p->mainImagePath();
+        $brand = $p->brand;
+        $showBrand = $brand && ($withAdmin || $brand->is_active);
         $data = array_merge([
             'id' => $p->id,
             'name' => $p->name,
             'name_en' => $p->name_en,
             'slug' => $p->slug,
             'sku' => $p->sku,
-            'brand' => $p->brand ? ['id' => $p->brand->id, 'name' => $p->brand->name, 'slug' => $p->brand->slug] : null,
+            'brand' => $showBrand ? ['id' => $brand->id, 'name' => $brand->name, 'slug' => $brand->slug] : null,
             'category' => $p->mainCategory ? [
                 'id' => $p->mainCategory->id,
                 'name' => $p->mainCategory->name,

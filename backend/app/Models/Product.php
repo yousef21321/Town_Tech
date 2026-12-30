@@ -75,7 +75,9 @@ class Product extends Model
 
     public function scopePublished($query)
     {
-        return $query->where('status', 'published')->where('is_active', true);
+        return $query->where('status', 'published')
+            ->where('is_active', true)
+            ->whereHas('mainCategory', fn ($q) => $q->where('is_active', true));
     }
 
     public function buildPrice(): string

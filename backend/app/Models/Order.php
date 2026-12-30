@@ -6,6 +6,20 @@ use Illuminate\Database\Eloquent\Model;
 
 class Order extends Model
 {
+    public const STATUS_LABELS = [
+        'pending' => 'قيد المراجعة',
+        'confirmed' => 'تم التأكيد',
+        'preparing' => 'قيد التجهيز',
+        'shipped' => 'تم الشحن',
+        'delivered' => 'تم التسليم',
+        'cancelled' => 'ملغي',
+    ];
+
+    public static function statusLabel(string $status): string
+    {
+        return self::STATUS_LABELS[$status] ?? $status;
+    }
+
     protected $fillable = [
         'order_number', 'user_id', 'coupon_id', 'coupon_code', 'customer_name', 'phone', 'email', 'governorate',
         'address', 'notes', 'subtotal_egp', 'shipping_egp', 'discount_amount', 'total_egp', 'status',

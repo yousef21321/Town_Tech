@@ -27,6 +27,15 @@ class ProductRequest extends FormRequest
             'stock_quantity' => $this->input('stock_quantity', 0),
             'low_stock_alert' => $this->has('low_stock_alert') ? $this->input('low_stock_alert') : 3,
         ];
+        if ($this->exists('sku')) {
+            $sku = trim((string) $this->input('sku'));
+            $merge['sku'] = $sku !== '' ? $sku : null;
+        }
+        $sku = $this->input('sku');
+        if (is_string($sku)) {
+            $sku = trim($sku);
+            $merge['sku'] = $sku === '' ? null : $sku;
+        }
         $categoryId = (int) $this->input('main_category_id');
         $slug = $categoryId ? (string) \App\Models\MainCategory::whereKey($categoryId)->value('slug') : '';
         if (!in_array($slug, ['processors', 'motherboards'], true)) {
@@ -98,7 +107,7 @@ class ProductRequest extends FormRequest
             'build_price_egp' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'price_usd' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'compare_at_price_egp' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
-            'sku' => ['nullable', 'string', 'max:100'],
+            'sku' => ['nullable', 'string', 'max:100', Rule::unique('products', 'sku')->ignore($id)],
             'stock_quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
             'low_stock_alert' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'warranty_months' => ['nullable', 'integer', 'min:0', 'max:1200'],
@@ -188,6 +197,7 @@ class ProductRequest extends FormRequest
             'main_category_id.required' => 'اختر القسم الرئيسي.',
             'name.required' => 'اكتب اسم المنتج.',
             'slug.unique' => 'الرابط المختصر مستخدم لمنتج آخر.',
+            'sku.unique' => 'كود المنتج (SKU) مستخدم لمنتج آخر.',
             'platform.required' => 'اختار المنصة.',
             'platform.in' => 'المنصة غير صحيحة.',
             'variants.*.name.required' => 'اكتب اسم الاختيار (مثل اللون أو السعة).',

@@ -68,7 +68,15 @@ class ProductController extends Controller
         $product = DB::transaction(function () use ($data) {
             $payload = $this->payload($data);
             $payload['slug'] = ! empty($data['slug']) ? $data['slug'] : Slug::make($data['name'], Product::class, null, 'product');
+            // Normalize SKU: treat empty string, null, or missing as "generate automatically"
+            $manualSku = trim((string) ($payload['sku'] ?? ''));
+            $payload['sku'] = $manualSku !== '' ? $manualSku : null;
             $product = Product::create($payload);
+            // Generate SKU if none was provided (empty string, null, or missing)
+            if ($manualSku === '' || $payload['sku'] === null) {
+                $product->sku = $this->generateSku($product->id);
+                $product->save();
+            }
             $this->syncAttributes($product, $data['attributes'] ?? []);
             $this->syncVariants($product, $data['variants'] ?? []);
             return $product;
@@ -91,6 +99,14 @@ class ProductController extends Controller
                 $payload['slug'] = $data['slug'];
             } elseif (empty($product->slug)) {
                 $payload['slug'] = Slug::make($data['name'], Product::class, $product->id, 'product');
+            }
+            // Normalize SKU: treat empty string, null, or missing as "keep existing or generate"
+            $incomingSku = trim((string) ($payload['sku'] ?? ''));
+            if ($incomingSku === '' || $payload['sku'] === null) {
+                // Never wipe an existing SKU; generate one only if the product has none.
+                $payload['sku'] = $product->sku ?: $this->generateSku($product->id);
+            } else {
+                $payload['sku'] = $incomingSku;
             }
             $product->update($payload);
             $this->syncAttributes($product, $data['attributes'] ?? []);
@@ -161,8 +177,29 @@ class ProductController extends Controller
         return response()->json(['message' => 'تم حذف الصورة.']);
     }
 
+    private function generateSku(int $productId): string
+    {
+        $base = 'TT-'.str_pad((string) $productId, 5, '0', STR_PAD_LEFT);
+        $candidate = $base;
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $exists = Product::where('sku', $candidate)->where('id', '!=', $productId)->exists();
+            if (! $exists) {
+                return $candidate;
+            }
+            // Collision (e.g. manually assigned SKU) — fall back to random base32 suffix.
+            $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            $suffix = '';
+            for ($i = 0; $i < 6; $i++) {
+                $suffix .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+            }
+            $candidate = 'TT-'.$suffix;
+        }
+        return 'TT-'.strtoupper(bin2hex(random_bytes(3)));
+    }
+
     private function payload(array $data): array
     {
+        $sku = trim((string) ($data['sku'] ?? ''));
         return [
             'name' => trim($data['name']),
             'name_en' => $data['name_en'] ?? null,
@@ -182,7 +219,7 @@ class ProductController extends Controller
                 ? Money::decimal($data['price_usd']) : null,
             'compare_at_price_egp' => isset($data['compare_at_price_egp']) && $data['compare_at_price_egp'] !== '' && $data['compare_at_price_egp'] !== null
                 ? Money::decimal($data['compare_at_price_egp']) : null,
-            'sku' => $data['sku'] ?? null,
+            'sku' => $sku !== '' ? $sku : null,
             'stock_quantity' => (int) $data['stock_quantity'],
             'low_stock_alert' => (int) ($data['low_stock_alert'] ?? 3),
             'warranty_months' => isset($data['warranty_months']) ? (int) $data['warranty_months'] : null,

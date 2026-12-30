@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ActiveUserMiddleware;
 use App\Http\Middleware\NoStoreApiCache;
 use App\Http\Middleware\OptionalAuth;
 use App\Http\Middleware\PermissionMiddleware;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
+            'active' => ActiveUserMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

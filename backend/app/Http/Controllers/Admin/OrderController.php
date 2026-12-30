@@ -86,7 +86,7 @@ class OrderController extends Controller
                     Money::decimal($order->subtotal_egp),
                     Money::decimal($order->shipping_egp),
                     Money::decimal($order->total_egp),
-                    $order->status,
+                    Order::statusLabel((string) $order->status),
                     $order->payment_method,
                     $order->payment_status,
                     $order->notes,

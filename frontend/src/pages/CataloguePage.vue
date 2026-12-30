@@ -180,6 +180,7 @@ import api, { apiError } from '@/api'
 import { localized, t, locale } from '@/i18n'
 import { assetUrl } from '@/utils/assetUrl'
 import { publicCategories, loadPublicCategories } from '@/stores/settings'
+import { allBrands, allTypes } from '@/stores/settings'
 import ProductCard from '@/components/ProductCard.vue'
 import SkeletonCard from '@/components/SkeletonCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -354,30 +355,41 @@ async function fetchMeta() {
       const { data } = await api.get(`/api/brands/${route.params.slug}`)
       meta.value = data
     }
+    return true
   } catch (e) {
     meta.value = null
+    if ((mode.value === 'category' || mode.value === 'brand') && (e?.response?.status === 404)) {
+      return false
+    }
+    return true
   }
 }
 
 async function init() {
-  loadPublicCategories()
-  if (!allBrands.value.length) {
-    api.get('/api/brands').then(({ data }) => { allBrands.value = Array.isArray(data) ? data : [] }).catch(() => {})
-  }
+  // Force refresh categories and brands to reflect any admin changes (active/inactive toggles)
+  loadPublicCategories(true)
+  api.get('/api/brands').then(({ data }) => { allBrands.value = Array.isArray(data) ? data : [] }).catch(() => {})
   if (!allTypes.value.length) {
     api.get('/api/product-types').then(({ data }) => { allTypes.value = Array.isArray(data) ? data : (data.data || []) }).catch(() => {})
   }
   priceDraft.min = route.query.min_price || ''
   priceDraft.max = route.query.max_price || ''
-  await fetchMeta()
+  const ok = await fetchMeta()
+  if (!ok) { router.replace({ name: 'not-found', params: { pathMatch: route.path.slice(1).split('/') } }); return }
   await fetchProducts()
 }
 
 watch(() => route.fullPath, () => {
   if (!['products', 'category', 'brand'].includes(String(route.name))) return
+  // Refresh categories and brands on navigation to reflect admin changes
+  loadPublicCategories(true)
+  api.get('/api/brands').then(({ data }) => { allBrands.value = Array.isArray(data) ? data : [] }).catch(() => {})
   priceDraft.min = route.query.min_price || ''
   priceDraft.max = route.query.max_price || ''
-  fetchMeta().then(fetchProducts)
+  fetchMeta().then((ok) => {
+    if (!ok) { router.replace({ name: 'not-found', params: { pathMatch: route.path.slice(1).split('/') } }); return }
+    fetchProducts()
+  })
 })
 onMounted(init)
 

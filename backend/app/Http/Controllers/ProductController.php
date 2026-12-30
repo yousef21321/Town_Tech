@@ -53,6 +53,7 @@ class ProductController extends Controller
             if ($brandsInput) {
                 $numeric = collect($brandsInput)->every(fn ($v) => is_numeric($v));
                 $query->whereHas('brand', function ($q) use ($brandsInput, $numeric) {
+                    $q->where('is_active', true);
                     $numeric ? $q->whereIn('id', $brandsInput) : $q->whereIn('slug', $brandsInput);
                 });
             }
